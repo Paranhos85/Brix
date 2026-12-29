@@ -46,6 +46,7 @@ window.Brix = window.Brix || {};
     state.lastTime = performance.now();
     Brix.ui.updateHud();
     Brix.ui.setOverlay(false);
+    if (Brix.music) Brix.music.syncWithState();
   }
 
   function togglePause() {
@@ -53,6 +54,7 @@ window.Brix = window.Brix || {};
     if (state.mode === 'playing') {
       state.mode = 'paused';
       Brix.ui.updateHud();
+      if (Brix.music) Brix.music.syncWithState();
       Brix.ui.setOverlay(
         true,
         'PAUSA',
@@ -66,6 +68,7 @@ window.Brix = window.Brix || {};
       state.lastTime = performance.now();
       Brix.ui.updateHud();
       Brix.ui.setOverlay(false);
+      if (Brix.music) Brix.music.syncWithState();
     }
   }
 
@@ -144,6 +147,7 @@ window.Brix = window.Brix || {};
             if (state.lives <= 0) {
               state.mode = 'gameover';
               if (Brix.audio) Brix.audio.playGameOver();
+              if (Brix.music) Brix.music.syncWithState();
               var best = state.gameMode === 'endless' ? state.endlessHighScore : state.highScore;
               var modeLabel = state.gameMode === 'endless' ? 'Infinito' : 'História';
               Brix.ui.setOverlay(
@@ -189,6 +193,7 @@ window.Brix = window.Brix || {};
       loadLevel(state.level);
       Brix.ui.updateHud();
       if (Brix.audio) Brix.audio.playStageClear();
+      if (Brix.music) Brix.music.syncWithState();
       Brix.ui.setOverlay(
         true,
         'SELO QUEBRADO',

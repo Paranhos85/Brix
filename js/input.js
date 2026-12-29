@@ -26,6 +26,7 @@ window.Brix = window.Brix || {};
 
     function unlockAudio() {
       if (Brix.audio) Brix.audio.unlock();
+      if (Brix.music) Brix.music.unlock();
     }
 
     function openPanel(name) {
@@ -138,7 +139,8 @@ window.Brix = window.Brix || {};
       if (e.key === 'm' || e.key === 'M') {
         unlockAudio();
         if (Brix.audio) {
-          Brix.audio.toggleMute();
+          var nextMuted = Brix.audio.toggleMute();
+          if (Brix.music) Brix.music.setMuted(nextMuted);
           Brix.ui.updateHud();
           Brix.ui.syncOptionsUi();
         }
@@ -177,7 +179,8 @@ window.Brix = window.Brix || {};
     els.muteBtn.addEventListener('click', function () {
       unlockAudio();
       if (Brix.audio) {
-        Brix.audio.toggleMute();
+        var nextMuted = Brix.audio.toggleMute();
+        if (Brix.music) Brix.music.setMuted(nextMuted);
         Brix.ui.updateHud();
         Brix.ui.syncOptionsUi();
       }
@@ -199,7 +202,8 @@ window.Brix = window.Brix || {};
     els.optMuteBtn.addEventListener('click', function () {
       unlockAudio();
       if (Brix.audio) {
-        Brix.audio.toggleMute();
+        var nextMuted = Brix.audio.toggleMute();
+        if (Brix.music) Brix.music.setMuted(nextMuted);
         Brix.ui.updateHud();
         Brix.ui.syncOptionsUi();
       }
@@ -212,6 +216,26 @@ window.Brix = window.Brix || {};
       if (Brix.audio && Brix.audio.setVolume) Brix.audio.setVolume(vol);
       els.optVolumeVal.textContent = Math.round(vol * 100) + '%';
     });
+
+    if (els.optMusicBtn) {
+      els.optMusicBtn.addEventListener('click', function () {
+        unlockAudio();
+        var next = !(Brix.settings.musicEnabled !== false);
+        Brix.settings = Brix.storage ? Brix.storage.setSettings({ musicEnabled: next }) : Object.assign(Brix.settings, { musicEnabled: next });
+        if (Brix.music) Brix.music.setEnabled(next);
+        Brix.ui.syncOptionsUi();
+      });
+    }
+
+    if (els.optMusicVolume) {
+      els.optMusicVolume.addEventListener('input', function () {
+        unlockAudio();
+        var mvol = Math.max(0, Math.min(1, parseInt(els.optMusicVolume.value, 10) / 100));
+        Brix.settings = Brix.storage ? Brix.storage.setSettings({ musicVolume: mvol }) : Object.assign(Brix.settings, { musicVolume: mvol });
+        if (Brix.music) Brix.music.setVolume(mvol);
+        els.optMusicVolumeVal.textContent = Math.round(mvol * 100) + '%';
+      });
+    }
 
     els.optShakeBtn.addEventListener('click', function () {
       var next = !Brix.settings.shake;

@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME = 'brix-v8';
+var CACHE_NAME = 'brix-v9';
 
 var STATIC_ASSETS = [
   './',
@@ -10,6 +10,7 @@ var STATIC_ASSETS = [
   './icon.svg',
   './js/storage.js',
   './js/audio.js',
+  './js/music.js',
   './js/levels.js',
   './js/state.js',
   './js/powerups.js',

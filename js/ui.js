@@ -40,6 +40,9 @@ window.Brix = window.Brix || {};
     els.optMuteBtn = document.getElementById('optMuteBtn');
     els.optVolume = document.getElementById('optVolume');
     els.optVolumeVal = document.getElementById('optVolumeVal');
+    els.optMusicBtn = document.getElementById('optMusicBtn');
+    els.optMusicVolume = document.getElementById('optMusicVolume');
+    els.optMusicVolumeVal = document.getElementById('optMusicVolumeVal');
     els.optShakeBtn = document.getElementById('optShakeBtn');
     els.optRainBtn = document.getElementById('optRainBtn');
     els.optResetScoreBtn = document.getElementById('optResetScoreBtn');
@@ -50,7 +53,7 @@ window.Brix = window.Brix || {};
   }
 
   function syncOptionsUi() {
-    var st = Brix.settings || { volume: 0.65, speedPref: 1.0, shake: true, rain: true };
+    var st = Brix.settings || { volume: 0.65, musicEnabled: true, musicVolume: 0.35, speedPref: 1.0, shake: true, rain: true };
     var muted = Brix.audio ? Brix.audio.isMuted() : false;
 
     if (els.optMuteBtn) {
@@ -61,6 +64,16 @@ window.Brix = window.Brix || {};
       var pct = Math.round(st.volume * 100);
       els.optVolume.value = String(pct);
       els.optVolumeVal.textContent = pct + '%';
+    }
+    if (els.optMusicBtn) {
+      var musicOn = st.musicEnabled !== false;
+      els.optMusicBtn.textContent = musicOn ? 'Ligada' : 'Desligada';
+      els.optMusicBtn.classList.toggle('is-on', musicOn);
+    }
+    if (els.optMusicVolume) {
+      var mpct = Math.round((typeof st.musicVolume === 'number' ? st.musicVolume : 0.35) * 100);
+      els.optMusicVolume.value = String(mpct);
+      els.optMusicVolumeVal.textContent = mpct + '%';
     }
     if (els.optShakeBtn) {
       els.optShakeBtn.textContent = st.shake ? 'Ligado' : 'Desligado';
@@ -129,9 +142,15 @@ window.Brix = window.Brix || {};
     els.levelName.textContent = s.levelName || '';
 
     els.lives.innerHTML = '';
+    var maskSvg = '<svg viewBox="0 0 24 26" aria-hidden="true">' +
+      '<path class="mask-shell" d="M12 2C7.4 2 4 6.1 4 11.4c0 4.5 2.3 9.2 5.4 11.6 1 .8 1.8 1 2.6 1s1.6-.2 2.6-1c3.1-2.4 5.4-7.1 5.4-11.6C20 6.1 16.6 2 12 2z" fill="#eef4fa" stroke="#ffffff" stroke-width="1.2"/>' +
+      '<ellipse class="mask-eye" cx="9" cy="13.2" rx="2.2" ry="3.2" fill="#0b121c"/>' +
+      '<ellipse class="mask-eye" cx="15" cy="13.2" rx="2.2" ry="3.2" fill="#0b121c"/>' +
+      '</svg>';
     for (var i = 0; i < s.maxLives; i++) {
       var pip = document.createElement('span');
-      pip.className = 'soul-pip' + (i >= s.lives ? ' lost' : '');
+      pip.className = 'mask-icon' + (i >= s.lives ? ' lost' : '');
+      pip.innerHTML = maskSvg;
       els.lives.appendChild(pip);
     }
 

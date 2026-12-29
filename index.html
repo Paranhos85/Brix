@@ -19,7 +19,6 @@
         <span>Vel <strong class="hud-value" id="speedEl">1.00x</strong></span>
       </div>
       <div class="hud-group">
-        <div class="lives" id="livesEl" aria-label="Vidas"></div>
         <button class="hud-btn" id="manualHudBtn" type="button" title="Manual">Manual</button>
         <button class="hud-btn" id="optionsHudBtn" type="button" title="Opções">Opções</button>
         <button class="hud-btn" id="muteBtn" type="button">Som On</button>
@@ -28,6 +27,9 @@
     </div>
 
     <div class="sub-hud">
+      <div class="lives-wrap" aria-label="Vidas">
+        <div class="lives" id="livesEl"></div>
+      </div>
       <div class="soul-wrap">
         <div class="soul-bar" aria-label="Barra de Alma">
           <div class="soul-fill" id="soulFillEl"></div>
@@ -35,8 +37,10 @@
         <button class="hud-btn" id="soulBtn" type="button">Alma</button>
         <button class="hud-btn" id="healBtn" type="button" disabled title="Gasta Alma para recuperar vida">Curar</button>
       </div>
-      <span id="levelNameEl">Encruzilhada</span>
-      <span class="buffs" id="buffsEl"></span>
+      <div class="stage-meta">
+        <span id="levelNameEl">Encruzilhada</span>
+        <span class="buffs" id="buffsEl"></span>
+      </div>
     </div>
 
     <div class="stage" id="stage">
@@ -100,10 +104,26 @@
 
           <div class="opt-row">
             <div>
-              <strong>Volume</strong>
+              <strong>Volume dos efeitos</strong>
               <small id="optVolumeVal">65%</small>
             </div>
             <input class="opt-slider" id="optVolume" type="range" min="0" max="100" step="5" value="65" />
+          </div>
+
+          <div class="opt-row">
+            <div>
+              <strong>Música</strong>
+              <small>Trilha sonora das fases</small>
+            </div>
+            <button class="opt-toggle is-on" id="optMusicBtn" type="button">Ligada</button>
+          </div>
+
+          <div class="opt-row">
+            <div>
+              <strong>Volume da música</strong>
+              <small id="optMusicVolumeVal">35%</small>
+            </div>
+            <input class="opt-slider" id="optMusicVolume" type="range" min="0" max="100" step="5" value="35" />
           </div>
 
           <div class="opt-row">
@@ -148,6 +168,7 @@
 
   <script defer src="./js/storage.js"></script>
   <script defer src="./js/audio.js"></script>
+  <script defer src="./js/music.js"></script>
   <script defer src="./js/levels.js"></script>
   <script defer src="./js/state.js"></script>
   <script defer src="./js/powerups.js"></script>
