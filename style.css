@@ -28,7 +28,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  height: 100dvh;
+  padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left));
 }
 
 .frame {
@@ -214,7 +215,7 @@ body {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
-  max-height: calc(100vh - 102px);
+  max-height: calc(100dvh - 108px);
   background: var(--bg-deep);
   border: 1px solid var(--border-dim);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.68), inset 0 0 42px rgba(0, 0, 0, 0.75);
@@ -539,4 +540,119 @@ canvas.show-cursor {
   width: 128px;
   accent-color: #9ad1f5;
   cursor: pointer;
+}
+
+@media (max-width: 520px) {
+  .frame {
+    gap: 4px;
+    max-width: 100%;
+  }
+
+  .hud {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 4px 6px;
+    font-size: 10px;
+    letter-spacing: 0.05em;
+  }
+
+  .hud-group {
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .hud-btn {
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    padding: 4px 7px;
+  }
+
+  .sub-hud {
+    flex-wrap: wrap;
+    align-items: center;
+    row-gap: 5px;
+    column-gap: 8px;
+    padding: 2px 6px 3px;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+  }
+
+  .lives-wrap {
+    order: 1;
+    flex: 0 0 auto;
+  }
+
+  .stage-meta {
+    order: 2;
+    flex: 1 1 auto;
+    min-width: 0;
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  #levelNameEl {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .soul-wrap {
+    order: 3;
+    flex: 1 0 100%;
+    gap: 6px;
+  }
+
+  .soul-bar {
+    flex: 1;
+    width: auto;
+    height: 9px;
+  }
+
+  .mask-icon {
+    width: 18px;
+    height: 20px;
+  }
+
+  .stage {
+    max-height: calc(100dvh - 156px);
+  }
+
+  .overlay {
+    padding: 16px;
+  }
+
+  .subtitle {
+    font-size: 11.5px;
+    margin-bottom: 16px;
+  }
+
+  .action-btn {
+    font-size: 12px;
+    padding: 10px 20px;
+  }
+
+  .hint {
+    font-size: 10px;
+    margin-top: 14px;
+  }
+
+  .modal {
+    inset: 8px;
+  }
+
+  .modal-body {
+    padding: 12px;
+    font-size: 11.5px;
+  }
+
+  .opt-row {
+    gap: 8px;
+  }
+
+  .opt-slider {
+    width: 104px;
+  }
 }
