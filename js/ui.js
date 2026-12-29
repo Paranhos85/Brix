@@ -17,6 +17,7 @@ window.Brix = window.Brix || {};
     els.lives = document.getElementById('livesEl');
     els.soulFill = document.getElementById('soulFillEl');
     els.soulBtn = document.getElementById('soulBtn');
+    els.healBtn = document.getElementById('healBtn');
     els.speedEl = document.getElementById('speedEl');
     els.buffsEl = document.getElementById('buffsEl');
     els.muteBtn = document.getElementById('muteBtn');
@@ -143,6 +144,13 @@ window.Brix = window.Brix || {};
     els.soulBtn.classList.toggle('ready', soulReady);
     els.soulBtn.classList.toggle('active', s.soulTimer > 0);
     els.soulBtn.textContent = s.soulTimer > 0 ? 'Alma!' : (soulReady ? 'Alma (E)' : 'Alma');
+
+    if (els.healBtn) {
+      var canHeal = soulReady && s.lives < s.maxLives;
+      els.healBtn.classList.toggle('heal-ready', canHeal);
+      els.healBtn.disabled = !canHeal;
+      els.healBtn.textContent = canHeal ? 'Curar (Q)' : 'Curar';
+    }
 
     var speedMult = (Brix.getTargetSpeed() / Brix.ballConfig.baseSpeed).toFixed(2);
     els.speedEl.textContent = speedMult + 'x';

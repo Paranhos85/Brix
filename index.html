@@ -33,6 +33,7 @@
           <div class="soul-fill" id="soulFillEl"></div>
         </div>
         <button class="hud-btn" id="soulBtn" type="button">Alma</button>
+        <button class="hud-btn" id="healBtn" type="button" disabled title="Gasta Alma para recuperar vida">Curar</button>
       </div>
       <span id="levelNameEl">Encruzilhada</span>
       <span class="buffs" id="buffsEl"></span>
@@ -51,7 +52,7 @@
         </div>
         <p class="hint" id="ovHint">
           Mouse, toque ou ← / → (A / D) · Shift ou duplo toque: Dash<br />
-          Espaço: lançar · E: Foco de Alma · P pausa · M som
+          Espaço: lançar · E: Foco de Alma · Q: Curar · P pausa · M som
         </p>
       </div>
 
@@ -67,6 +68,7 @@
             <li><span><strong>Espaço</strong> / Clique / Toque</span><span>Lançar orbe</span></li>
             <li><span><strong>Shift</strong> ou duplo toque</span><span>Dash lateral</span></li>
             <li><span><strong>E</strong> ou botão <strong>Alma</strong></span><span>Foco de Alma</span></li>
+            <li><span><strong>Q</strong> ou botão <strong>Curar</strong></span><span>Recuperar vida</span></li>
             <li><span><strong>P</strong> / <strong>Esc</strong></span><span>Pausar / Retomar</span></li>
             <li><span><strong>M</strong></span><span>Ligar / Desligar som</span></li>
           </ul>
@@ -74,6 +76,7 @@
           <h3>Habilidades</h3>
           <div class="manual-chips">
             <div class="chip"><span class="dot soul"></span><div><strong>Foco de Alma:</strong> quando a barra encher, ativa o orbe perfurante para atravessar blocos frágeis.</div></div>
+            <div class="chip"><span class="dot heal">+</span><div><strong>Curar:</strong> gasta a barra de Alma cheia para recuperar uma vida perdida.</div></div>
             <div class="chip"><span class="dot multi">3</span><div><strong>Multiorbe:</strong> multiplica as bolas em jogo.</div></div>
             <div class="chip"><span class="dot wide">↔</span><div><strong>Lâmina Larga:</strong> amplia a raquete temporariamente.</div></div>
             <div class="chip"><span class="dot fury">2x</span><div><strong>Fúria:</strong> acelera o ritmo e dobra a pontuação.</div></div>

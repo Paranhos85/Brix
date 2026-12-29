@@ -58,7 +58,7 @@ window.Brix = window.Brix || {};
         'PAUSA',
         state.levelName + ' · O silêncio aguarda seu retorno',
         'Continuar',
-        'Shift dash · E Alma · P retomar · M som',
+        'Shift dash · E Alma · Q curar · P retomar · M som',
         false
       );
     } else if (state.mode === 'paused') {
@@ -149,9 +149,9 @@ window.Brix = window.Brix || {};
               Brix.ui.setOverlay(
                 true,
                 'RECOLHIDO',
-                modeLabel + ' · Pontos: ' + state.score + ' · Recorde: ' + best,
+                modeLabel + ' · Nív ' + (state.gameMode === 'endless' ? '∞' : '') + state.level + ' · Pontos: ' + state.score + ' · Recorde: ' + best,
                 'História',
-                'Espaço ou clique para reiniciar',
+                'Suas vidas acabaram · Espaço ou clique reinicia do zero',
                 true
               );
             } else {

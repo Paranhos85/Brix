@@ -97,7 +97,7 @@
       compressor.release.setValueAtTime(0.18, ctx.currentTime);
 
       masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(muted ? 0 : 0.65, ctx.currentTime);
+      masterGain.gain.setValueAtTime(muted ? 0 : volume, ctx.currentTime);
 
       dryGain = ctx.createGain();
       dryGain.gain.setValueAtTime(0.88, ctx.currentTime);
@@ -351,6 +351,18 @@
     } catch (_) {}
   }
 
+  function playHeal() {
+    try {
+      if (!canPlay()) return;
+      var now = ctx.currentTime;
+      var notes = [392.00, 493.88, 587.33, 783.99];
+      for (var i = 0; i < notes.length; i++) {
+        playTone({ time: now + i * 0.075, type: 'sine', freq: notes[i], duration: 0.65, attack: 0.025, gain: 0.12, reverb: 0.88 });
+      }
+      playNoise({ time: now, duration: 0.42, attack: 0.04, filterType: 'bandpass', freq: 1100, endFreq: 2200, Q: 2.0, gain: 0.045, reverb: 0.85 });
+    } catch (_) {}
+  }
+
   function playExplode() {
     try {
       if (!canPlay()) return;
@@ -407,6 +419,7 @@
     playBrick: playBrick,
     playPowerup: playPowerup,
     playSoulActivate: playSoulActivate,
+    playHeal: playHeal,
     playExplode: playExplode,
     playLoseLife: playLoseLife,
     playStageClear: playStageClear,

@@ -42,6 +42,33 @@ window.Brix = window.Brix || {};
     }
   }
 
+  function healWithSoul() {
+    var s = Brix.state;
+    if (s.mode !== 'playing' || s.soul < s.soulMax || s.soulTimer > 0) return false;
+    if (s.lives >= s.maxLives) {
+      addFloatText(Brix.paddle.x + Brix.paddle.w / 2, Brix.paddle.y - 28, 'VIDA CHEIA', '#c9e0b5', 0.95);
+      return false;
+    }
+    s.soul = 0;
+    s.lives = Math.min(s.maxLives, s.lives + 1);
+    if (Brix.audio && Brix.audio.playHeal) Brix.audio.playHeal();
+    if (Brix.physics) Brix.physics.addShake(2.8, 0.14);
+    addFloatText(Brix.paddle.x + Brix.paddle.w / 2, Brix.paddle.y - 30, '+1 VIDA', '#d8f5d0', 1.25);
+    if (Brix.renderer) {
+      Brix.renderer.spawnBurst(Brix.paddle.x + Brix.paddle.w / 2, Brix.paddle.y, { rim: '#d8f5d0' }, 14);
+    }
+    Brix.shockwaves.push({
+      x: Brix.paddle.x + Brix.paddle.w / 2,
+      y: Brix.paddle.y,
+      r: 10,
+      maxR: 150,
+      life: 0.42,
+      maxLife: 0.42,
+      color: 'rgba(201, 224, 181, 0.8)'
+    });
+    return true;
+  }
+
   function activateSoul() {
     var s = Brix.state;
     if (s.mode !== 'playing' || s.soul < s.soulMax || s.soulTimer > 0) return false;
@@ -152,7 +179,7 @@ window.Brix = window.Brix || {};
           Brix.state.bricksBrokenInStage += 1;
           var mult = Brix.state.furyTimer > 0 ? 2 : 1;
           Brix.state.score += other.points * mult;
-          chargeSoul(10);
+          chargeSoul(2);
           if (Brix.renderer) Brix.renderer.spawnBurst(ox, oy, other.color, 9);
           if (other.explosive) chain.push(other);
         } else {
@@ -250,6 +277,7 @@ window.Brix = window.Brix || {};
   Brix.powerups = {
     chargeSoul: chargeSoul,
     activateSoul: activateSoul,
+    healWithSoul: healWithSoul,
     maybeDropCapsule: maybeDropCapsule,
     triggerExplosion: triggerExplosion,
     addFloatText: addFloatText,

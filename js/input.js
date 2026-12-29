@@ -106,6 +106,14 @@ window.Brix = window.Brix || {};
         }
       }
 
+      if (e.key === 'q' || e.key === 'Q') {
+        unlockAudio();
+        if (Brix.powerups) {
+          Brix.powerups.healWithSoul();
+          Brix.ui.updateHud();
+        }
+      }
+
       if (e.key === ' ' || e.code === 'Space') {
         unlockAudio();
         var mode = Brix.state.mode;
@@ -155,6 +163,16 @@ window.Brix = window.Brix || {};
         Brix.ui.updateHud();
       }
     });
+
+    if (els.healBtn) {
+      els.healBtn.addEventListener('click', function () {
+        unlockAudio();
+        if (Brix.powerups) {
+          Brix.powerups.healWithSoul();
+          Brix.ui.updateHud();
+        }
+      });
+    }
 
     els.muteBtn.addEventListener('click', function () {
       unlockAudio();

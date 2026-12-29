@@ -195,7 +195,7 @@ window.Brix = window.Brix || {};
           }
 
           if (Brix.powerups) {
-            Brix.powerups.chargeSoul(b.maxHp >= 2 ? 18 : 11);
+            Brix.powerups.chargeSoul(b.maxHp >= 2 ? 5 : 3);
             if (state.combo >= 3) {
               Brix.powerups.addFloatText(bx, by - 4, 'x' + state.combo, state.furyTimer > 0 ? '#ffd1a3' : '#9ad1f5', 0.95 + Math.min(0.35, state.combo * 0.04));
             }
@@ -214,7 +214,7 @@ window.Brix = window.Brix || {};
           normalizeAllBallSpeeds();
         } else {
           addShake(2.0, 0.06);
-          if (Brix.powerups) Brix.powerups.chargeSoul(5);
+          if (Brix.powerups) Brix.powerups.chargeSoul(1);
           if (Brix.renderer) Brix.renderer.spawnBurst(bx, by, b.color, 5);
         }
 
@@ -241,6 +241,9 @@ window.Brix = window.Brix || {};
       Brix.state.lives -= 1;
       Brix.state.combo = 0;
       addShake(5.2, 0.2);
+      if (Brix.state.lives > 0 && Brix.powerups) {
+        Brix.powerups.addFloatText(Brix.paddle.x + Brix.paddle.w / 2, Brix.paddle.y - 28, '-1 VIDA', '#f2a294', 1.15);
+      }
       if (Brix.audio) Brix.audio.playLoseLife();
       if (hooks && hooks.onLoseLife) hooks.onLoseLife();
     }
