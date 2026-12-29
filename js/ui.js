@@ -28,6 +28,7 @@ window.Brix = window.Brix || {};
     els.ovTitle = document.getElementById('ovTitle');
     els.ovSubtitle = document.getElementById('ovSubtitle');
     els.ovBtn = document.getElementById('ovBtn');
+    els.ovAltBtn = document.getElementById('ovAltBtn');
     els.ovHint = document.getElementById('ovHint');
 
     els.manualPanel = document.getElementById('manualPanel');
@@ -105,7 +106,11 @@ window.Brix = window.Brix || {};
     clearTimeout(resetTimer);
     resetArmed = false;
     Brix.state.highScore = 0;
-    if (Brix.storage) Brix.storage.setHighScore(0);
+    Brix.state.endlessHighScore = 0;
+    if (Brix.storage) {
+      Brix.storage.setHighScore(0);
+      if (Brix.storage.setEndlessHighScore) Brix.storage.setEndlessHighScore(0);
+    }
     els.optResetScoreBtn.textContent = 'Zerado!';
     els.optResetScoreBtn.classList.remove('danger');
     updateHud();
@@ -116,9 +121,10 @@ window.Brix = window.Brix || {};
 
   function updateHud() {
     var s = Brix.state;
+    var activeBest = s.gameMode === 'endless' ? s.endlessHighScore : s.highScore;
     els.score.textContent = String(s.score);
-    els.highScore.textContent = String(s.highScore);
-    els.level.textContent = String(s.level);
+    els.highScore.textContent = String(activeBest);
+    els.level.textContent = s.gameMode === 'endless' ? ('∞' + s.level) : String(s.level);
     els.levelName.textContent = s.levelName || '';
 
     els.lives.innerHTML = '';
@@ -154,11 +160,14 @@ window.Brix = window.Brix || {};
     els.muteBtn.classList.toggle('muted', muted);
   }
 
-  function setOverlay(visible, title, subtitle, btnText, hintText) {
+  function setOverlay(visible, title, subtitle, btnText, hintText, showAlt) {
     if (visible) {
       els.ovTitle.textContent = title;
       els.ovSubtitle.textContent = subtitle;
       els.ovBtn.textContent = btnText;
+      if (els.ovAltBtn) {
+        els.ovAltBtn.style.display = showAlt ? '' : 'none';
+      }
       els.ovHint.innerHTML = hintText || '';
       els.overlay.classList.remove('hidden');
       els.canvas.classList.add('show-cursor');

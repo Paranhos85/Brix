@@ -184,7 +184,12 @@ window.Brix = window.Brix || {};
           var gained = Math.round(b.points * mult);
           state.score += gained;
 
-          if (state.score > state.highScore) {
+          if (state.gameMode === 'endless') {
+            if (state.score > state.endlessHighScore) {
+              state.endlessHighScore = state.score;
+              if (Brix.storage && Brix.storage.setEndlessHighScore) Brix.storage.setEndlessHighScore(state.endlessHighScore);
+            }
+          } else if (state.score > state.highScore) {
             state.highScore = state.score;
             if (Brix.storage) Brix.storage.setHighScore(state.highScore);
           }

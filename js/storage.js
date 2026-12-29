@@ -3,6 +3,7 @@
 
   var KEYS = {
     highScore: 'brix.highScore',
+    endlessHighScore: 'brix.endlessHighScore',
     muted: 'brix.muted',
     settings: 'brix.settings'
   };
@@ -16,6 +17,7 @@
 
   var memoryFallback = {
     highScore: 0,
+    endlessHighScore: 0,
     muted: false,
     settings: {
       volume: DEFAULT_SETTINGS.volume,
@@ -57,6 +59,23 @@
       value = (!isFinite(value) || value < 0) ? 0 : Math.floor(value);
       memoryFallback.highScore = value;
       safeSet(KEYS.highScore, String(value));
+      return value;
+    },
+
+    getEndlessHighScore: function () {
+      var raw = safeGet(KEYS.endlessHighScore);
+      if (raw === null) return memoryFallback.endlessHighScore;
+      var parsed = parseInt(raw, 10);
+      if (!isFinite(parsed) || parsed < 0) return memoryFallback.endlessHighScore;
+      memoryFallback.endlessHighScore = parsed;
+      return parsed;
+    },
+
+    setEndlessHighScore: function (n) {
+      var value = Number(n);
+      value = (!isFinite(value) || value < 0) ? 0 : Math.floor(value);
+      memoryFallback.endlessHighScore = value;
+      safeSet(KEYS.endlessHighScore, String(value));
       return value;
     },
 

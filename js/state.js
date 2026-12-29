@@ -10,9 +10,11 @@ window.Brix = window.Brix || {};
   var TOP_Y = 10;
 
   var initialHigh = 0;
+  var initialEndlessHigh = 0;
   var initialSettings = { volume: 0.65, speedPref: 1.0, shake: true, rain: true };
   if (Brix.storage) {
     if (typeof Brix.storage.getHighScore === 'function') initialHigh = Brix.storage.getHighScore();
+    if (typeof Brix.storage.getEndlessHighScore === 'function') initialEndlessHigh = Brix.storage.getEndlessHighScore();
     if (typeof Brix.storage.getSettings === 'function') initialSettings = Brix.storage.getSettings();
   }
 
@@ -26,9 +28,12 @@ window.Brix = window.Brix || {};
 
   Brix.state = {
     mode: 'menu', // menu | playing | paused | stage_clear | gameover
+    gameMode: 'story', // story | endless
+    runSeed: 1,
     panel: null, // null | 'manual' | 'options'
     score: 0,
     highScore: initialHigh,
+    endlessHighScore: initialEndlessHigh,
     lives: 3,
     maxLives: 3,
     level: 1,

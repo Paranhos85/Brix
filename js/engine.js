@@ -6,28 +6,37 @@ window.Brix = window.Brix || {};
   var hudTick = 0;
 
   function loadLevel(levelNumber) {
-    var def = Brix.levels.get(levelNumber);
+    var state = Brix.state;
+    var def = (state.gameMode === 'endless' && Brix.levels.generateProcedural)
+      ? Brix.levels.generateProcedural(levelNumber, state.runSeed)
+      : Brix.levels.get(levelNumber);
     Brix.bricks = def.bricks;
-    Brix.state.levelName = def.name;
-    Brix.state.levelSubtitle = def.subtitle;
-    Brix.state.theme = def.theme || 'crossroads';
-    Brix.state.bricksBrokenInStage = 0;
-    Brix.state.movePhase = 0;
-    Brix.state.moveDir = 1;
+    state.levelName = def.name;
+    state.levelSubtitle = def.subtitle;
+    state.theme = def.theme || 'crossroads';
+    state.bricksBrokenInStage = 0;
+    state.movePhase = 0;
+    state.moveDir = 1;
     var count = 0;
     for (var i = 0; i < def.bricks.length; i++) {
       if (!def.bricks[i].indestructible) count += 1;
     }
-    Brix.state.totalBreakableInStage = count;
+    state.totalBreakableInStage = count;
   }
 
-  function start(resetAll) {
+  function start(resetAll, chosenMode) {
     var state = Brix.state;
+    if (chosenMode === 'story' || chosenMode === 'endless') {
+      state.gameMode = chosenMode;
+    }
     if (resetAll) {
       state.score = 0;
       state.lives = state.maxLives;
       state.level = 1;
       state.soul = 0;
+      if (state.gameMode === 'endless') {
+        state.runSeed = Math.floor(Math.random() * 2147483647) + 1;
+      }
     }
     Brix.renderer.clearParticles();
     Brix.floatTexts = [];
@@ -49,7 +58,8 @@ window.Brix = window.Brix || {};
         'PAUSA',
         state.levelName + ' · O silêncio aguarda seu retorno',
         'Continuar',
-        'Shift dash · E Alma · P retomar · M som'
+        'Shift dash · E Alma · P retomar · M som',
+        false
       );
     } else if (state.mode === 'paused') {
       state.mode = 'playing';
@@ -134,12 +144,15 @@ window.Brix = window.Brix || {};
             if (state.lives <= 0) {
               state.mode = 'gameover';
               if (Brix.audio) Brix.audio.playGameOver();
+              var best = state.gameMode === 'endless' ? state.endlessHighScore : state.highScore;
+              var modeLabel = state.gameMode === 'endless' ? 'Infinito' : 'História';
               Brix.ui.setOverlay(
                 true,
                 'RECOLHIDO',
-                'Pontos: ' + state.score + ' · Recorde: ' + state.highScore,
-                'Tentar Novamente',
-                'Espaço ou clique para reiniciar'
+                modeLabel + ' · Pontos: ' + state.score + ' · Recorde: ' + best,
+                'História',
+                'Espaço ou clique para reiniciar',
+                true
               );
             } else {
               Brix.physics.resetBallOnPaddle();
@@ -181,7 +194,8 @@ window.Brix = window.Brix || {};
         'SELO QUEBRADO',
         clearedName + ' purificada · Próxima: ' + state.levelName,
         'Avançar',
-        state.levelSubtitle
+        state.levelSubtitle,
+        false
       );
     }
   }

@@ -157,6 +157,150 @@ window.Brix = window.Brix || {};
     return bricks;
   }
 
+  var PROCEDURAL_THEMES = [
+    { theme: 'crossroads', name: 'Túnel Errante', key1: 'crossroads', key2: 'bone' },
+    { theme: 'greenpath', name: 'Bosque Infinito', key1: 'greenpath', key2: 'amber' },
+    { theme: 'tears', name: 'Chuva Eterna', key1: 'tears', key2: 'bone' },
+    { theme: 'deepnest', name: 'Covil Sombrio', key1: 'deepnest', key2: 'amber' },
+    { theme: 'palace', name: 'Salão Astral', key1: 'palace', key2: 'tears' }
+  ];
+
+  function createRng(seed) {
+    var a = (seed >>> 0) || 1;
+    return function () {
+      a |= 0;
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function generateProcedural(levelNumber, runSeed) {
+    var n = Math.max(1, Math.floor(Number(levelNumber) || 1));
+    var seed = ((Number(runSeed) || 1337) + n * 7919) >>> 0;
+    var rng = createRng(seed);
+
+    var biome = PROCEDURAL_THEMES[Math.floor(rng() * PROCEDURAL_THEMES.length)];
+    var rows = n >= 4 ? 6 : 5;
+    var cols = 9;
+    var halfCols = 5;
+    var density = Math.min(0.76, 0.46 + n * 0.03);
+    var multiHpChance = Math.min(0.5, 0.1 + n * 0.045);
+    var hardHpChance = n >= 3 ? Math.min(0.22, (n - 2) * 0.04) : 0;
+    var explosiveChance = 0.14;
+    var maxPillars = n >= 2 ? Math.min(4, Math.floor(n / 2) * 2) : 0;
+    var placedPillars = 0;
+
+    var grid = [];
+    for (var r = 0; r < rows; r++) {
+      var row = [];
+      for (var c = 0; c < cols; c++) row.push(null);
+      grid.push(row);
+    }
+
+    var breakableCount = 0;
+    for (var ry = 0; ry < rows; ry++) {
+      for (var cx = 0; cx < halfCols; cx++) {
+        // Garante corredor central aberto na base para subir ao teto
+        if (cx === 4 && ry >= rows - 2) continue;
+        if (rng() > density) continue;
+
+        var mirrorC = cols - 1 - cx;
+        var isCenter = cx === mirrorC;
+
+        var cell;
+        var pillarAllowed =
+          placedPillars + (isCenter ? 1 : 2) <= maxPillars &&
+          ry > 0 && ry < rows - 1 &&
+          cx > 0 && cx < 4;
+
+        if (pillarAllowed && rng() < 0.09) {
+          cell = { key: 'pillar', hp: 999, points: 0, indestructible: true };
+          placedPillars += isCenter ? 1 : 2;
+        } else if (rng() < explosiveChance) {
+          var exHp = (n >= 4 && rng() < 0.35) ? 2 : 1;
+          cell = { key: 'ruin', hp: exHp, points: exHp === 2 ? 55 : 40, explosive: true };
+        } else {
+          var roll = rng();
+          var hp = 1;
+          if (roll < hardHpChance) hp = 3;
+          else if (roll < hardHpChance + multiHpChance) hp = 2;
+          var key = hp >= 2 ? biome.key2 : biome.key1;
+          cell = { key: key, hp: hp, points: hp === 3 ? 60 : (hp === 2 ? 35 : 15) };
+        }
+
+        grid[ry][cx] = cell;
+        if (!cell.indestructible) breakableCount += 1;
+        if (!isCenter) {
+          grid[ry][mirrorC] = cell;
+          if (!cell.indestructible) breakableCount += 1;
+        }
+      }
+    }
+
+    // Trava de segurança: garante um mínimo de blocos quebráveis
+    if (breakableCount < 8) {
+      for (var sc = 1; sc < cols - 1; sc++) {
+        if (sc === 4) continue;
+        if (!grid[1][sc]) {
+          grid[1][sc] = { key: biome.key1, hp: 1, points: 15 };
+          breakableCount += 1;
+        }
+      }
+    }
+
+    var movingRows = [];
+    if (n >= 2 && rng() < 0.55) {
+      movingRows.push(Math.floor(rng() * (rows - 1)));
+    }
+
+    var w = 42;
+    var h = 20;
+    var gapX = 5;
+    var gapY = 7;
+    var totalW = cols * w + (cols - 1) * gapX;
+    var startX = WALL_LEFT + Math.round((PLAY_W - totalW) / 2);
+    var startY = 60;
+    var bonusMult = 1 + Math.floor((n - 1) / 3) * 0.2;
+    var bricks = [];
+
+    for (var br = 0; br < rows; br++) {
+      var isMoving = movingRows.indexOf(br) !== -1;
+      for (var bc = 0; bc < cols; bc++) {
+        var spec = grid[br][bc];
+        if (!spec) continue;
+        // Evita que fileira móvel contenha pilares
+        var moving = isMoving && !spec.indestructible;
+        bricks.push({
+          x: startX + bc * (w + gapX),
+          y: startY + br * (h + gapY),
+          w: w,
+          h: h,
+          alive: true,
+          hp: spec.hp,
+          maxHp: spec.hp,
+          color: PALETTE[spec.key],
+          notch: spec.explosive ? 2 : (spec.hp >= 2 && !spec.indestructible ? spec.hp - 1 : (br + bc) % 2),
+          points: Math.round(spec.points * bonusMult),
+          explosive: Boolean(spec.explosive),
+          indestructible: Boolean(spec.indestructible),
+          moving: moving,
+          row: br,
+          col: bc
+        });
+      }
+    }
+
+    return {
+      name: biome.name + ' · ∞' + n,
+      subtitle: 'Câmara gerada para esta jornada',
+      theme: biome.theme,
+      bricks: bricks,
+      hasMovingRows: movingRows.length > 0
+    };
+  }
+
   Brix.WORLD_W = Brix.WORLD_W || WORLD_W;
   Brix.PALETTE = PALETTE;
 
@@ -183,6 +327,7 @@ window.Brix = window.Brix || {};
         bricks: buildBricks(def, cycle),
         hasMovingRows: Boolean(def.movingRows && def.movingRows.length)
       };
-    }
+    },
+    generateProcedural: generateProcedural
   };
 })(window.Brix);

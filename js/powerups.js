@@ -161,7 +161,12 @@ window.Brix = window.Brix || {};
       }
     }
 
-    if (Brix.state.score > Brix.state.highScore) {
+    if (Brix.state.gameMode === 'endless') {
+      if (Brix.state.score > Brix.state.endlessHighScore) {
+        Brix.state.endlessHighScore = Brix.state.score;
+        if (Brix.storage && Brix.storage.setEndlessHighScore) Brix.storage.setEndlessHighScore(Brix.state.endlessHighScore);
+      }
+    } else if (Brix.state.score > Brix.state.highScore) {
       Brix.state.highScore = Brix.state.score;
       if (Brix.storage) Brix.storage.setHighScore(Brix.state.highScore);
     }

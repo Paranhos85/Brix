@@ -233,9 +233,16 @@ window.Brix = window.Brix || {};
       } else if (mode === 'stage_clear') {
         callbacks.onStart(false);
       } else {
-        callbacks.onStart(true);
+        callbacks.onStart(true, 'story');
       }
     });
+
+    if (els.ovAltBtn) {
+      els.ovAltBtn.addEventListener('click', function () {
+        unlockAudio();
+        callbacks.onStart(true, 'endless');
+      });
+    }
   }
 
   Brix.input = {
