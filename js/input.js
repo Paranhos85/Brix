@@ -11,10 +11,14 @@ window.Brix = window.Brix || {};
     if (!rect.width) return;
     var normX = ((clientX - rect.left) / rect.width) * Brix.WORLD_W;
     var paddle = Brix.paddle;
-    paddle.x = Math.max(
+    var nextX = Math.max(
       Brix.WALL_LEFT + 2,
       Math.min(Brix.WALL_RIGHT - 2 - paddle.w, normX - paddle.w / 2)
     );
+    var dx = nextX - paddle.x;
+    if (dx > 0.5) paddle.lastMoveDir = 1;
+    else if (dx < -0.5) paddle.lastMoveDir = -1;
+    paddle.x = nextX;
   }
 
   function init(els, callbacks) {
@@ -170,8 +174,6 @@ window.Brix = window.Brix || {};
 
     els.manualHudBtn.addEventListener('click', function () { openPanel('manual'); });
     els.optionsHudBtn.addEventListener('click', function () { openPanel('options'); });
-    els.ovManualBtn.addEventListener('click', function () { openPanel('manual'); });
-    els.ovOptionsBtn.addEventListener('click', function () { openPanel('options'); });
     els.manualCloseBtn.addEventListener('click', closePanel);
     els.optionsCloseBtn.addEventListener('click', closePanel);
 

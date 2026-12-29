@@ -64,6 +64,7 @@ window.Brix = window.Brix || {};
     dashCooldown: 0,
     dashDir: 0,
     dashSpeed: 1080,
+    lastMoveDir: 1,
     afterimages: []
   };
 

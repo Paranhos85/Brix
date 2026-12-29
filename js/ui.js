@@ -28,8 +28,6 @@ window.Brix = window.Brix || {};
     els.ovTitle = document.getElementById('ovTitle');
     els.ovSubtitle = document.getElementById('ovSubtitle');
     els.ovBtn = document.getElementById('ovBtn');
-    els.ovManualBtn = document.getElementById('ovManualBtn');
-    els.ovOptionsBtn = document.getElementById('ovOptionsBtn');
     els.ovHint = document.getElementById('ovHint');
 
     els.manualPanel = document.getElementById('manualPanel');

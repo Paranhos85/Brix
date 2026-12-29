@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME = 'brix-v3';
+var CACHE_NAME = 'brix-v4';
 
 var STATIC_ASSETS = [
   './',

@@ -100,8 +100,14 @@ window.Brix = window.Brix || {};
       paddle.afterimages.push({ x: paddle.x, w: paddle.w, life: 0.22 });
       paddle.x += paddle.dashDir * paddle.dashSpeed * dt;
     } else {
-      if (state.keys.left) paddle.x -= paddle.speed * dt;
-      if (state.keys.right) paddle.x += paddle.speed * dt;
+      if (state.keys.left) {
+        paddle.x -= paddle.speed * dt;
+        paddle.lastMoveDir = -1;
+      }
+      if (state.keys.right) {
+        paddle.x += paddle.speed * dt;
+        paddle.lastMoveDir = 1;
+      }
     }
     paddle.x = Math.max(
       Brix.WALL_LEFT + 2,

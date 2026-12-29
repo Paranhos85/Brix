@@ -57,12 +57,17 @@ window.Brix = window.Brix || {};
     var p = Brix.paddle;
     var s = Brix.state;
     if (s.mode !== 'playing' || p.dashCooldown > 0 || p.dashTimer > 0) return false;
-    var d = dir;
-    if (!d) {
-      if (s.keys.left) d = -1;
-      else if (s.keys.right) d = 1;
-      else d = p.x + p.w / 2 > Brix.WORLD_W / 2 ? -1 : 1;
+    var d = 0;
+    if (s.keys.left && !s.keys.right) {
+      d = -1;
+    } else if (s.keys.right && !s.keys.left) {
+      d = 1;
+    } else if (dir === -1 || dir === 1) {
+      d = dir;
+    } else {
+      d = p.lastMoveDir || 1;
     }
+    p.lastMoveDir = d;
     p.dashDir = d;
     p.dashTimer = 0.13;
     p.dashCooldown = 1.05;
