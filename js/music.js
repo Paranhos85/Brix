@@ -119,7 +119,6 @@ window.Brix = window.Brix || {};
   function pickTrackForState(mode, theme, gameMode, level) {
     if (mode === 'menu') return TRACKS.menu;
     if (mode === 'gameover') return TRACKS.resting;
-    if (mode === 'stage_clear') return TRACKS.reflection;
     if (gameMode === 'endless') {
       var idx = Math.max(0, (level || 1) - 1) % ENDLESS_POOL.length;
       return ENDLESS_POOL[idx];
@@ -127,7 +126,7 @@ window.Brix = window.Brix || {};
     return THEME_TRACKS[theme] || TRACKS.crossroads;
   }
 
-  function playFile(filename, duck) {
+  function playFile(filename, duck, immediate) {
     duckFactor = typeof duck === 'number' ? duck : 1.0;
     if (!filename) return;
     var el = ensureAudio();
@@ -135,7 +134,7 @@ window.Brix = window.Brix || {};
 
     if (!enabled || muted) {
       currentFile = filename;
-      fadeTo(0, 220, function () {
+      fadeTo(0, 180, function () {
         try { if (!enabled || muted) el.pause(); } catch (_) {}
       });
       return;
@@ -149,11 +148,16 @@ window.Brix = window.Brix || {};
     if (currentFile === filename) {
       if (el.paused) {
         el.src = encodeURI(BASE_PATH + filename);
-        el.volume = 0;
+        el.volume = immediate ? targetVolume() : 0;
         var pr = el.play();
         if (pr && typeof pr.catch === 'function') pr.catch(function () {});
       }
-      fadeTo(targetVolume(), 260);
+      if (immediate) {
+        clearInterval(fadeTimer);
+        applyVolumeImmediate();
+      } else {
+        fadeTo(targetVolume(), 220);
+      }
       return;
     }
 
@@ -161,22 +165,23 @@ window.Brix = window.Brix || {};
     var startNext = function () {
       if (currentFile !== filename) return;
       try {
+        clearInterval(fadeTimer);
         el.src = encodeURI(BASE_PATH + filename);
         el.currentTime = 0;
-        el.volume = 0;
+        el.volume = immediate ? targetVolume() : 0;
         var p = el.play();
         if (p && typeof p.then === 'function') {
           p.then(function () {
-            fadeTo(targetVolume(), 480);
+            if (!immediate) fadeTo(targetVolume(), 260);
           }).catch(function () {});
-        } else {
-          fadeTo(targetVolume(), 480);
+        } else if (!immediate) {
+          fadeTo(targetVolume(), 260);
         }
       } catch (_) {}
     };
 
-    if (!el.paused && el.volume > 0.02) {
-      fadeTo(0, 280, startNext);
+    if (!immediate && !el.paused && el.volume > 0.02) {
+      fadeTo(0, 140, startNext);
     } else {
       startNext();
     }
@@ -186,8 +191,9 @@ window.Brix = window.Brix || {};
     var s = Brix.state;
     if (!s) return;
     var file = pickTrackForState(s.mode, s.theme, s.gameMode, s.level);
-    var duck = s.mode === 'paused' ? 0.32 : (s.mode === 'stage_clear' ? 0.72 : 1.0);
-    playFile(file, duck);
+    var duck = s.mode === 'paused' ? 0.32 : 1.0;
+    var immediate = s.mode === 'stage_clear' || s.mode === 'playing';
+    playFile(file, duck, immediate);
   }
 
   function unlock() {
