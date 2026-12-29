@@ -8,42 +8,49 @@ Documento vivo de contexto e arquitetura do jogo **Brix**, desenvolvido seguindo
 
 - **Pasta local:** `C:\Users\paran\Documents\Brix` (fora do OneDrive/Google Drive)
 - **Branch principal:** `main`
+- **Autor Git padrão:** `Paranhos85` (`paranhosgabriel85@gmail.com`)
 - **Idioma da UI:** Português do Brasil
 
-## 2. Escopo do MVP (v1)
+## 2. Escopo Implementado (v2 — Modular + Áudio + PWA)
 
-Objetivo: validar o *feeling* da física, controles e estética atmosférica antes de expandir.
-
-- Loop de jogo funcional: `menu`, `playing`, `paused`, `stage_clear`, `gameover`.
+- Loop de jogo completo: `menu`, `playing`, `paused`, `stage_clear`, `gameover`.
+- **4 fases artesanais** com loop infinito de ciclos (`+25%` pts por ciclo):
+  1. *Encruzilhada* (introdução, selos de 1 HP)
+  2. *Caminho Verde* (arcos orgânicos e primeiros selos de 2 HP)
+  3. *Cidade das Lágrimas* (colunas e torres de 2 HP)
+  4. *Ninho Profundo* (núcleo protegido com selos de 3 HP)
+- Rachaduras luminosas em blocos de múltiplos hits (`hp < maxHp`).
 - Raquete (*pranchinha*) controlada por **mouse**, **teclado** (`←`/`→` ou `A`/`D`) e **toque** no celular.
-- Bola com lançamento (`Espaço` ou clique/toque), ângulo de rebote proporcional ao ponto de impacto na raquete e prevenção básica contra loop horizontal infinito.
-- Grade de blocos com estética de pedras/selos antigos (múltiplas camadas de cor e textura sutil desenhadas via Canvas).
-- Pontuação, contador de vidas (3), pausa (`P`/`Esc`) e reinício rápido.
-- Atmosfera visual inspirada em Hollow Knight: fundo com gradiente abissal, vinheta, esporos/poeira iluminada, rastro branco-alma na bola e partículas suaves ao quebrar blocos.
-- **Fora da v1 (pós-v1):** power-ups, combos elaborados, múltiplas fases complexas, chefes, áudio procedural, PWA completo (`manifest.json`, `sw.js`, `icon.svg`) e lançador `.bat`/`.lnk`.
+- Lançamento com `Espaço`/clique/toque, pausa (`P`/`Esc`), *mute* (`M` ou botão no HUD) e pausa automática ao trocar de aba.
+- Pontuação, recorde persistido em `localStorage`, contador de vidas (3) e combos.
+- Áudio 100% procedural via Web Audio API (ecos suaves, sinos/cristais com *pitch* crescente por combo, trincas graves e *reverb* procedural).
+- Suporte offline e instalável: `icon.svg`, `manifest.json`, `sw.js` (`brix-v1`) e lançador Windows `Brix.bat` (`--app="file:///..."`).
+- **Próximo passo (pós-v2 / opcional):** mecânicas extras (ex.: *Foco/Alma*, *Multiorbe*, *Lâmina Larga*, *Selo de Ruptura*) e deploy em HTTPS (GitHub Pages / Vercel).
 
 ## 3. Stack e Regras Técnicas
 
 - **Stack:** HTML5 Canvas + CSS3 + JavaScript puro (zero dependências externas, roda offline).
-- **Compatibilidade `file:///`:** scripts locais modularizados com `<script defer src="...">` e namespace limpo em `window.Brix` (sem `type="module"`, evitando bloqueios de CORS ao abrir direto no Windows).
-- **PWA & Desktop (etapa 3):** `icon.svg`, `manifest.json` (`display: "standalone"`), `sw.js` com cache versionado (`brix-v1`, `brix-v2`, ...) e atalho Windows (`--app="file:///..."`).
+- **Compatibilidade `file:///`:** scripts locais modularizados com `<script defer src="...">` e namespace limpo em `window.Brix` (sem `type="module"`).
+- **PWA:** `sw.js` registrado apenas em `http:`/`https:`. Sempre que adicionar ou renomear arquivos, atualizar `STATIC_ASSETS` e incrementar `CACHE_NAME` (`brix-v2`, `brix-v3`, ...).
 - **Git:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `docs:`, `chore:`). Features grandes em branches `feat/<nome>`.
 
-## 4. Estrutura de Arquivos
+## 4. Estrutura de Arquivos (Atual)
 
-### Protótipo v1 (atual)
 - `SPEC.md` — documento vivo de contexto
 - `.gitignore` — arquivos ignorados pelo Git
-- `index.html` — protótipo v1 autocontido (HTML + CSS + JS inline) para validação rápida
-
-### Planejada (etapa 3 — Modularização)
-- `index.html`, `style.css`
-- `js/state.js`, `js/physics.js`, `js/engine.js`
-- `js/levels.js`, `js/powerups.js`
-- `js/renderer.js`, `js/input.js`, `js/ui.js`
-- `js/audio.js`
-- `js/storage.js`
-- `icon.svg`, `manifest.json`, `sw.js`, `Brix.bat`
+- `index.html` — marcação semântica e carga ordenada via `<script defer>`
+- `style.css` — layout responsivo, HUD e overlays atmosféricos
+- `icon.svg`, `manifest.json`, `sw.js` — empacotamento PWA offline
+- `Brix.bat` — lançador desktop Windows (Edge/Chrome em modo `--app`)
+- `js/storage.js` — persistência segura de recorde e mute (`localStorage` + fallback)
+- `js/audio.js` — áudio procedural Web Audio API
+- `js/levels.js` — paleta e 4 fases artesanais
+- `js/state.js` — constantes, estado global e entidades
+- `js/physics.js` — rebote angular, anti-*tunneling*, múltiplos hits e combos
+- `js/renderer.js` — Canvas `devicePixelRatio`, esporos, rachaduras e partículas
+- `js/ui.js` — HUD e overlays
+- `js/input.js` — mouse, toque, teclado, `visibilitychange` e desbloqueio de áudio
+- `js/engine.js` — loop principal, transições de fase e registro do Service Worker
 
 ## 5. Equipe de 8 Agentes
 
@@ -51,16 +58,9 @@ Objetivo: validar o *feeling* da física, controles e estética atmosférica ant
 | --- | --- | --- | --- |
 | **1** | **Supervisor (Tech Lead & Orquestrador)** | Mantém visão, atualiza `SPEC.md`, define contratos `window.Brix`, integra entregas e centraliza escritas em disco e Git. | `SPEC.md`, `.gitignore`, contratos, commits |
 | **2** | **Engenheiro de Física & Core Engine** | Loop `requestAnimationFrame` com `dt` limitado, estados, colisão precisa (anti-*tunneling*), rebote angular e regras de pontuação/vidas. | `js/engine.js`, `js/physics.js`, `js/state.js` |
-| **3** | **Game & Level Designer** | Progressão de fases, curva de dificuldade e mecânicas extras pós-v1 (blocos especiais, power-ups, selos). | `js/levels.js`, `js/powerups.js` |
+| **3** | **Game & Level Designer** | Progressão de fases, curva de dificuldade e mecânicas extras. | `js/levels.js` |
 | **4** | **Artista Técnico & UI/UX (Canvas & CSS)** | Estética inspirada em Hollow Knight (1), responsividade desktop/mobile, `devicePixelRatio`, *juice* visual e HUD. | `index.html`, `style.css`, `js/renderer.js`, `js/input.js`, `js/ui.js` |
-| **5** | **Sound Designer (Web Audio API)** | Áudio procedural 100% offline (ecos metálicos/pétreos, sinos sutis, impacto cristalino, *mute*). | `js/audio.js` |
-| **6** | **Engenheiro de Plataforma, PWA & Deploy** | Compatibilidade `file:///`, `localStorage`, PWA (`manifest.json`, `sw.js`, `icon.svg`), atalho Windows e deploy HTTPS. | `js/storage.js`, `icon.svg`, `manifest.json`, `sw.js`, `Brix.bat` |
+| **5** | **Sound Designer (Web Audio API)** | Áudio procedural 100% offline (ecos metálicos/pétreos, sinos sutis, *mute*). | `js/audio.js` |
+| **6** | **Engenheiro de Plataforma, PWA & Deploy** | Compatibilidade `file:///`, `localStorage`, PWA, atalho Windows e deploy HTTPS. | `js/storage.js`, `icon.svg`, `manifest.json`, `sw.js`, `Brix.bat` |
 | **7** | **QA & Auditor de Performance** | Testa colisões, casos de borda, mobile/toque, perda de foco e cache do `sw.js`. | Relatórios de bugs, checklist de aceite |
-| **8** | **Auditor de Eficiência (Process & Delivery Guard)** | Monitora todos os outros 7 agentes para evitar retrabalho, sobreposição de tarefas, *scope creep*, prompts longos/gargalos e código inchado; audita aderência ao ritmo de 1 objetivo por iteração. | Relatório curto de eficiência por etapa (gargalos, cortes de escopo, prontidão) |
-
-## 6. Protocolo de Workflow
-
-1. **Ler `SPEC.md`** no início de cada nova sessão para retomar o contexto.
-2. **Um objetivo claro por iteração** — não misturar refatoração grande, feature nova e mudança visual na mesma rodada.
-3. **Escrita e Git centralizados** no orquestrador principal para evitar conflitos.
-4. **Checagem do Agente 8 (Auditor de Eficiência)** ao fim de cada marco (v1, modularização, polimento, deploy) para cortar desperdícios antes do próximo passo.
+| **8** | **Auditor de Eficiência (Process & Delivery Guard)** | Monitora os outros 7 agentes para evitar retrabalho, sobreposição, *scope creep* e código inchado. | Relatório curto de eficiência por etapa |
