@@ -117,7 +117,7 @@ window.Brix = window.Brix || {};
   }
 
   function pickTrackForState(mode, theme, gameMode, level) {
-    if (mode === 'menu') return TRACKS.menu;
+    if (mode === 'menu') return TRACKS.hallownest;
     if (mode === 'gameover') return TRACKS.resting;
     if (gameMode === 'endless') {
       var idx = Math.max(0, (level || 1) - 1) % ENDLESS_POOL.length;
@@ -196,6 +196,33 @@ window.Brix = window.Brix || {};
     playFile(file, duck, immediate);
   }
 
+  function tryAutoplay() {
+    if (!enabled || muted) return;
+    var el = ensureAudio();
+    if (!el) return;
+    var s = Brix.state;
+    var file = pickTrackForState(s ? s.mode : 'menu', s ? s.theme : 'crossroads', s ? s.gameMode : 'story', s ? s.level : 1);
+    currentFile = file;
+    duckFactor = 1.0;
+    try {
+      el.src = encodeURI(BASE_PATH + file);
+      el.currentTime = 0;
+      el.volume = targetVolume();
+      var p = el.play();
+      if (p && typeof p.then === 'function') {
+        p.then(function () {
+          unlocked = true;
+        }).catch(function () {
+          unlocked = false;
+        });
+      } else {
+        unlocked = true;
+      }
+    } catch (_) {
+      unlocked = false;
+    }
+  }
+
   function unlock() {
     var wasUnlocked = unlocked;
     unlocked = true;
@@ -245,6 +272,7 @@ window.Brix = window.Brix || {};
 
   Brix.music = {
     unlock: unlock,
+    tryAutoplay: tryAutoplay,
     syncWithState: syncWithState,
     setEnabled: setEnabled,
     setMuted: setMuted,

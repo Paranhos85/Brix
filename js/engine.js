@@ -234,6 +234,7 @@ window.Brix = window.Brix || {};
       onStart: start,
       onTogglePause: togglePause
     });
+    if (Brix.music && Brix.music.tryAutoplay) Brix.music.tryAutoplay();
     registerServiceWorker();
     requestAnimationFrame(loop);
   }
