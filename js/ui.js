@@ -4,6 +4,8 @@ window.Brix = window.Brix || {};
   'use strict';
 
   var els = {};
+  var resetArmed = false;
+  var resetTimer = null;
 
   function init() {
     els.canvas = document.getElementById('game');
@@ -19,12 +21,99 @@ window.Brix = window.Brix || {};
     els.buffsEl = document.getElementById('buffsEl');
     els.muteBtn = document.getElementById('muteBtn');
     els.pauseBtn = document.getElementById('pauseBtn');
+    els.manualHudBtn = document.getElementById('manualHudBtn');
+    els.optionsHudBtn = document.getElementById('optionsHudBtn');
+
     els.overlay = document.getElementById('overlay');
     els.ovTitle = document.getElementById('ovTitle');
     els.ovSubtitle = document.getElementById('ovSubtitle');
     els.ovBtn = document.getElementById('ovBtn');
+    els.ovManualBtn = document.getElementById('ovManualBtn');
+    els.ovOptionsBtn = document.getElementById('ovOptionsBtn');
     els.ovHint = document.getElementById('ovHint');
+
+    els.manualPanel = document.getElementById('manualPanel');
+    els.manualCloseBtn = document.getElementById('manualCloseBtn');
+
+    els.optionsPanel = document.getElementById('optionsPanel');
+    els.optionsCloseBtn = document.getElementById('optionsCloseBtn');
+    els.optMuteBtn = document.getElementById('optMuteBtn');
+    els.optVolume = document.getElementById('optVolume');
+    els.optVolumeVal = document.getElementById('optVolumeVal');
+    els.optShakeBtn = document.getElementById('optShakeBtn');
+    els.optRainBtn = document.getElementById('optRainBtn');
+    els.optResetScoreBtn = document.getElementById('optResetScoreBtn');
+    els.speedBtns = document.querySelectorAll('[data-speed-pref]');
+
+    syncOptionsUi();
     return els;
+  }
+
+  function syncOptionsUi() {
+    var st = Brix.settings || { volume: 0.65, speedPref: 1.0, shake: true, rain: true };
+    var muted = Brix.audio ? Brix.audio.isMuted() : false;
+
+    if (els.optMuteBtn) {
+      els.optMuteBtn.textContent = muted ? 'Desligado' : 'Ligado';
+      els.optMuteBtn.classList.toggle('is-on', !muted);
+    }
+    if (els.optVolume) {
+      var pct = Math.round(st.volume * 100);
+      els.optVolume.value = String(pct);
+      els.optVolumeVal.textContent = pct + '%';
+    }
+    if (els.optShakeBtn) {
+      els.optShakeBtn.textContent = st.shake ? 'Ligado' : 'Desligado';
+      els.optShakeBtn.classList.toggle('is-on', st.shake);
+    }
+    if (els.optRainBtn) {
+      els.optRainBtn.textContent = st.rain ? 'Ligada' : 'Desligada';
+      els.optRainBtn.classList.toggle('is-on', st.rain);
+    }
+    if (els.speedBtns) {
+      for (var i = 0; i < els.speedBtns.length; i++) {
+        var btn = els.speedBtns[i];
+        var val = parseFloat(btn.getAttribute('data-speed-pref'));
+        btn.classList.toggle('is-on', Math.abs(val - st.speedPref) < 0.02);
+      }
+    }
+  }
+
+  function showPanel(name) {
+    Brix.state.panel = name || null;
+    if (els.manualPanel) els.manualPanel.classList.toggle('hidden', name !== 'manual');
+    if (els.optionsPanel) els.optionsPanel.classList.toggle('hidden', name !== 'options');
+    if (name === 'options') syncOptionsUi();
+    if (name) {
+      els.canvas.classList.add('show-cursor');
+    } else if (Brix.state.mode === 'playing' && els.overlay.classList.contains('hidden')) {
+      els.canvas.classList.remove('show-cursor');
+    }
+  }
+
+  function armResetScore() {
+    if (!resetArmed) {
+      resetArmed = true;
+      els.optResetScoreBtn.textContent = 'Confirmar?';
+      els.optResetScoreBtn.classList.add('danger');
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(function () {
+        resetArmed = false;
+        els.optResetScoreBtn.textContent = 'Zerar';
+        els.optResetScoreBtn.classList.remove('danger');
+      }, 3000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    Brix.state.highScore = 0;
+    if (Brix.storage) Brix.storage.setHighScore(0);
+    els.optResetScoreBtn.textContent = 'Zerado!';
+    els.optResetScoreBtn.classList.remove('danger');
+    updateHud();
+    setTimeout(function () {
+      els.optResetScoreBtn.textContent = 'Zerar';
+    }, 1500);
   }
 
   function updateHud() {
@@ -77,13 +166,16 @@ window.Brix = window.Brix || {};
       els.canvas.classList.add('show-cursor');
     } else {
       els.overlay.classList.add('hidden');
-      els.canvas.classList.remove('show-cursor');
+      if (!Brix.state.panel) els.canvas.classList.remove('show-cursor');
     }
   }
 
   Brix.ui = {
     init: init,
     updateHud: updateHud,
-    setOverlay: setOverlay
+    setOverlay: setOverlay,
+    showPanel: showPanel,
+    syncOptionsUi: syncOptionsUi,
+    armResetScore: armResetScore
   };
 })(window.Brix);

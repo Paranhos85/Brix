@@ -10,8 +10,10 @@ window.Brix = window.Brix || {};
   var TOP_Y = 10;
 
   var initialHigh = 0;
-  if (Brix.storage && typeof Brix.storage.getHighScore === 'function') {
-    initialHigh = Brix.storage.getHighScore();
+  var initialSettings = { volume: 0.65, speedPref: 1.0, shake: true, rain: true };
+  if (Brix.storage) {
+    if (typeof Brix.storage.getHighScore === 'function') initialHigh = Brix.storage.getHighScore();
+    if (typeof Brix.storage.getSettings === 'function') initialSettings = Brix.storage.getSettings();
   }
 
   Brix.WORLD_W = WORLD_W;
@@ -20,9 +22,11 @@ window.Brix = window.Brix || {};
   Brix.WALL_RIGHT = WALL_RIGHT;
   Brix.TOP_Y = TOP_Y;
   Brix.MAX_DT = 0.033;
+  Brix.settings = initialSettings;
 
   Brix.state = {
     mode: 'menu', // menu | playing | paused | stage_clear | gameover
+    panel: null, // null | 'manual' | 'options'
     score: 0,
     highScore: initialHigh,
     lives: 3,
@@ -41,11 +45,9 @@ window.Brix = window.Brix || {};
     lastTime: 0,
     movePhase: 0,
     moveDir: 1,
-    // Habilidade ativa: Barra de Alma
     soul: 0,
     soulMax: 100,
     soulTimer: 0,
-    // Buffs de cápsulas
     wideTimer: 0,
     furyTimer: 0,
     keys: { left: false, right: false }
@@ -90,14 +92,15 @@ window.Brix = window.Brix || {};
 
   Brix.getTargetSpeed = function () {
     var s = Brix.state;
+    var pref = (Brix.settings && typeof Brix.settings.speedPref === 'number')
+      ? Brix.settings.speedPref
+      : 1.0;
     var stageRamp = Math.min(s.level - 1, 8) * 22;
     var brickRamp = s.bricksBrokenInStage * 4.5;
     var comboBoost = Math.min(s.combo, 10) * 3.5;
     var furyBoost = s.furyTimer > 0 ? 78 : 0;
-    return Math.min(
-      Brix.ballConfig.maxSpeed,
-      Brix.ballConfig.baseSpeed + stageRamp + brickRamp + comboBoost + furyBoost
-    );
+    var raw = (Brix.ballConfig.baseSpeed + stageRamp + brickRamp + comboBoost + furyBoost) * pref;
+    return Math.min(Math.round(Brix.ballConfig.maxSpeed * Math.max(1, pref)), raw);
   };
 
   Brix.resetEntities = function () {

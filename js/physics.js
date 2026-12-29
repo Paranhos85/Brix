@@ -75,6 +75,7 @@ window.Brix = window.Brix || {};
   }
 
   function addShake(amp, duration) {
+    if (Brix.settings && Brix.settings.shake === false) return;
     var s = Brix.state;
     s.shakeAmp = Math.max(s.shakeAmp, amp);
     s.shakeTime = Math.max(s.shakeTime, duration);

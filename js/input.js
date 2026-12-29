@@ -24,26 +24,38 @@ window.Brix = window.Brix || {};
       if (Brix.audio) Brix.audio.unlock();
     }
 
+    function openPanel(name) {
+      unlockAudio();
+      if (Brix.state.mode === 'playing') {
+        callbacks.onTogglePause();
+      }
+      Brix.ui.showPanel(name);
+    }
+
+    function closePanel() {
+      Brix.ui.showPanel(null);
+    }
+
     window.addEventListener('resize', function () {
       if (Brix.renderer) Brix.renderer.resize();
     });
 
     canvas.addEventListener('mousemove', function (e) {
-      if (Brix.state.mode === 'playing' && Brix.paddle.dashTimer <= 0) {
+      if (Brix.state.mode === 'playing' && !Brix.state.panel && Brix.paddle.dashTimer <= 0) {
         movePaddleToClientX(canvas, e.clientX);
       }
     });
 
     canvas.addEventListener('mousedown', function () {
       unlockAudio();
-      if (Brix.state.mode === 'playing' && Brix.state.ballAttached) {
+      if (Brix.state.mode === 'playing' && !Brix.state.panel && Brix.state.ballAttached) {
         Brix.physics.launchBall();
       }
     });
 
     canvas.addEventListener('touchstart', function (e) {
       unlockAudio();
-      if (Brix.state.mode !== 'playing') return;
+      if (Brix.state.mode !== 'playing' || Brix.state.panel) return;
       e.preventDefault();
       var touch = e.touches[0];
       var now = performance.now();
@@ -57,18 +69,23 @@ window.Brix = window.Brix || {};
     }, { passive: false });
 
     canvas.addEventListener('touchmove', function (e) {
-      if (Brix.state.mode !== 'playing') return;
+      if (Brix.state.mode !== 'playing' || Brix.state.panel) return;
       e.preventDefault();
       movePaddleToClientX(canvas, e.touches[0].clientX);
     }, { passive: false });
 
     canvas.addEventListener('touchend', function () {
-      if (Brix.state.mode === 'playing' && Brix.state.ballAttached) {
+      if (Brix.state.mode === 'playing' && !Brix.state.panel && Brix.state.ballAttached) {
         Brix.physics.launchBall();
       }
     });
 
     window.addEventListener('keydown', function (e) {
+      if (Brix.state.panel) {
+        if (e.key === 'Escape') closePanel();
+        return;
+      }
+
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') Brix.state.keys.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') Brix.state.keys.right = true;
 
@@ -111,6 +128,7 @@ window.Brix = window.Brix || {};
         if (Brix.audio) {
           Brix.audio.toggleMute();
           Brix.ui.updateHud();
+          Brix.ui.syncOptionsUi();
         }
       }
     });
@@ -139,6 +157,7 @@ window.Brix = window.Brix || {};
       if (Brix.audio) {
         Brix.audio.toggleMute();
         Brix.ui.updateHud();
+        Brix.ui.syncOptionsUi();
       }
     });
 
@@ -147,6 +166,61 @@ window.Brix = window.Brix || {};
       if (Brix.state.mode === 'playing' || Brix.state.mode === 'paused') {
         callbacks.onTogglePause();
       }
+    });
+
+    els.manualHudBtn.addEventListener('click', function () { openPanel('manual'); });
+    els.optionsHudBtn.addEventListener('click', function () { openPanel('options'); });
+    els.ovManualBtn.addEventListener('click', function () { openPanel('manual'); });
+    els.ovOptionsBtn.addEventListener('click', function () { openPanel('options'); });
+    els.manualCloseBtn.addEventListener('click', closePanel);
+    els.optionsCloseBtn.addEventListener('click', closePanel);
+
+    // Controles da página de Opções
+    els.optMuteBtn.addEventListener('click', function () {
+      unlockAudio();
+      if (Brix.audio) {
+        Brix.audio.toggleMute();
+        Brix.ui.updateHud();
+        Brix.ui.syncOptionsUi();
+      }
+    });
+
+    els.optVolume.addEventListener('input', function () {
+      unlockAudio();
+      var vol = Math.max(0, Math.min(1, parseInt(els.optVolume.value, 10) / 100));
+      Brix.settings = Brix.storage ? Brix.storage.setSettings({ volume: vol }) : Object.assign(Brix.settings, { volume: vol });
+      if (Brix.audio && Brix.audio.setVolume) Brix.audio.setVolume(vol);
+      els.optVolumeVal.textContent = Math.round(vol * 100) + '%';
+    });
+
+    els.optShakeBtn.addEventListener('click', function () {
+      var next = !Brix.settings.shake;
+      Brix.settings = Brix.storage ? Brix.storage.setSettings({ shake: next }) : Object.assign(Brix.settings, { shake: next });
+      Brix.ui.syncOptionsUi();
+    });
+
+    els.optRainBtn.addEventListener('click', function () {
+      var next = !Brix.settings.rain;
+      Brix.settings = Brix.storage ? Brix.storage.setSettings({ rain: next }) : Object.assign(Brix.settings, { rain: next });
+      Brix.ui.syncOptionsUi();
+    });
+
+    for (var i = 0; i < els.speedBtns.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          var val = parseFloat(btn.getAttribute('data-speed-pref'));
+          Brix.settings = Brix.storage ? Brix.storage.setSettings({ speedPref: val }) : Object.assign(Brix.settings, { speedPref: val });
+          if (Brix.physics && Brix.physics.normalizeAllBallSpeeds && !Brix.state.ballAttached) {
+            Brix.physics.normalizeAllBallSpeeds();
+          }
+          Brix.ui.syncOptionsUi();
+          Brix.ui.updateHud();
+        });
+      })(els.speedBtns[i]);
+    }
+
+    els.optResetScoreBtn.addEventListener('click', function () {
+      Brix.ui.armResetScore();
     });
 
     els.ovBtn.addEventListener('click', function () {

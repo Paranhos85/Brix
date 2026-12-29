@@ -20,6 +20,8 @@
       </div>
       <div class="hud-group">
         <div class="lives" id="livesEl" aria-label="Vidas"></div>
+        <button class="hud-btn" id="manualHudBtn" type="button" title="Manual">?</button>
+        <button class="hud-btn" id="optionsHudBtn" type="button" title="Opções">⚙</button>
         <button class="hud-btn" id="muteBtn" type="button">Som On</button>
         <button class="hud-btn" id="pauseBtn" type="button">Pausa</button>
       </div>
@@ -44,10 +46,110 @@
         <div class="ornament"><span></span></div>
         <p class="subtitle" id="ovSubtitle">Corredor aberto — suba ao teto para acelerar</p>
         <button class="action-btn" id="ovBtn" type="button">Jogar</button>
+        <div class="overlay-links">
+          <button class="hud-btn" id="ovManualBtn" type="button">Manual</button>
+          <button class="hud-btn" id="ovOptionsBtn" type="button">Opções</button>
+        </div>
         <p class="hint" id="ovHint">
           Mouse, toque ou ← / → (A / D) · Shift ou duplo toque: Dash<br />
           Espaço: lançar · E: Foco de Alma · P pausa · M som
         </p>
+      </div>
+
+      <div class="modal hidden" id="manualPanel" role="dialog" aria-label="Manual do Brix">
+        <div class="modal-head">
+          <h2>Manual</h2>
+          <button class="hud-btn" id="manualCloseBtn" type="button">Fechar</button>
+        </div>
+        <div class="modal-body">
+          <h3>Controles</h3>
+          <ul class="manual-list">
+            <li><span><strong>← / →</strong> ou <strong>A / D</strong> / Mouse / Toque</span><span>Mover lâmina</span></li>
+            <li><span><strong>Espaço</strong> / Clique / Toque</span><span>Lançar orbe</span></li>
+            <li><span><strong>Shift</strong> ou duplo toque</span><span>Dash lateral</span></li>
+            <li><span><strong>E</strong> ou botão <strong>Alma</strong></span><span>Foco de Alma</span></li>
+            <li><span><strong>P</strong> / <strong>Esc</strong></span><span>Pausar / Retomar</span></li>
+            <li><span><strong>M</strong></span><span>Ligar / Desligar som</span></li>
+          </ul>
+
+          <h3>Habilidades &amp; Cápsulas</h3>
+          <div class="manual-chips">
+            <div class="chip"><span class="dot soul"></span><div><strong>Foco de Alma (ativa):</strong> carrega ao quebrar selos. Quando cheia, transforma a bola em orbe perfurante por 4,6s (atravessa selos de 1 HP).</div></div>
+            <div class="chip"><span class="dot multi">3</span><div><strong>Multiorbe:</strong> divide a bola em 3 orbes simultâneos (até 6 em tela).</div></div>
+            <div class="chip"><span class="dot wide">↔</span><div><strong>Lâmina Larga:</strong> amplia a raquete por 10s para salvar bolas rápidas.</div></div>
+            <div class="chip"><span class="dot fury">2x</span><div><strong>Fúria:</strong> aumenta a velocidade e dobra toda a pontuação por 8s.</div></div>
+          </div>
+
+          <h3>Tipos de Selos</h3>
+          <div class="manual-chips">
+            <div class="chip"><span class="swatch normal"></span><div><strong>Comum (1 HP):</strong> quebra em um impacto e alimenta o combo.</div></div>
+            <div class="chip"><span class="swatch hard"></span><div><strong>Antigo (2–3 HP):</strong> trinca com brilho branco antes de quebrar e rende mais pontos e Alma.</div></div>
+            <div class="chip"><span class="swatch ruin"></span><div><strong>Selo de Ruptura:</strong> núcleo âmbar pulsante; explode causando 1 de dano aos vizinhos em cadeia.</div></div>
+            <div class="chip"><span class="swatch pillar"></span><div><strong>Pilar Eterno:</strong> indestrutível (use como tabela para alcançar o teto).</div></div>
+          </div>
+
+          <p class="manual-tip">Dica: a bola acelera conforme você quebra blocos e empilha combos. Use o corredor de cada fase para jogá-la acima dos selos.</p>
+        </div>
+      </div>
+
+      <div class="modal hidden" id="optionsPanel" role="dialog" aria-label="Opções do Brix">
+        <div class="modal-head">
+          <h2>Opções</h2>
+          <button class="hud-btn" id="optionsCloseBtn" type="button">Fechar</button>
+        </div>
+        <div class="modal-body options-grid">
+          <div class="opt-row">
+            <div>
+              <strong>Som</strong>
+              <small>Efeitos procedurais (Web Audio API)</small>
+            </div>
+            <button class="opt-toggle" id="optMuteBtn" type="button">Ligado</button>
+          </div>
+
+          <div class="opt-row">
+            <div>
+              <strong>Volume</strong>
+              <small id="optVolumeVal">65%</small>
+            </div>
+            <input class="opt-slider" id="optVolume" type="range" min="0" max="100" step="5" value="65" />
+          </div>
+
+          <div class="opt-row">
+            <div>
+              <strong>Velocidade inicial</strong>
+              <small>Ritmo base da partida</small>
+            </div>
+            <div class="seg-group">
+              <button class="opt-toggle" data-speed-pref="0.85" type="button">Lenta</button>
+              <button class="opt-toggle is-on" data-speed-pref="1.0" type="button">Normal</button>
+              <button class="opt-toggle" data-speed-pref="1.18" type="button">Rápida</button>
+            </div>
+          </div>
+
+          <div class="opt-row">
+            <div>
+              <strong>Tremor de tela</strong>
+              <small>Impactos e explosões</small>
+            </div>
+            <button class="opt-toggle is-on" id="optShakeBtn" type="button">Ligado</button>
+          </div>
+
+          <div class="opt-row">
+            <div>
+              <strong>Chuva atmosférica</strong>
+              <small>Na Cidade das Lágrimas</small>
+            </div>
+            <button class="opt-toggle is-on" id="optRainBtn" type="button">Ligada</button>
+          </div>
+
+          <div class="opt-row">
+            <div>
+              <strong>Recorde local</strong>
+              <small>Remove o maior placar salvo</small>
+            </div>
+            <button class="opt-toggle" id="optResetScoreBtn" type="button">Zerar</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

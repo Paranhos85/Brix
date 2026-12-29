@@ -3,22 +3,32 @@
 
   var KEYS = {
     highScore: 'brix.highScore',
-    muted: 'brix.muted'
+    muted: 'brix.muted',
+    settings: 'brix.settings'
+  };
+
+  var DEFAULT_SETTINGS = {
+    volume: 0.65,
+    speedPref: 1.0,
+    shake: true,
+    rain: true
   };
 
   var memoryFallback = {
     highScore: 0,
-    muted: false
+    muted: false,
+    settings: {
+      volume: DEFAULT_SETTINGS.volume,
+      speedPref: DEFAULT_SETTINGS.speedPref,
+      shake: DEFAULT_SETTINGS.shake,
+      rain: DEFAULT_SETTINGS.rain
+    }
   };
 
   function safeGet(key) {
     try {
-      if (global.localStorage) {
-        return global.localStorage.getItem(key);
-      }
-    } catch (e) {
-      // Ignora restrições de armazenamento (ex.: file:/// ou modo privado)
-    }
+      if (global.localStorage) return global.localStorage.getItem(key);
+    } catch (e) {}
     return null;
   }
 
@@ -28,33 +38,23 @@
         global.localStorage.setItem(key, value);
         return true;
       }
-    } catch (e) {
-      // Ignora restrições de armazenamento
-    }
+    } catch (e) {}
     return false;
   }
 
   var storage = {
     getHighScore: function () {
       var raw = safeGet(KEYS.highScore);
-      if (raw === null) {
-        return memoryFallback.highScore;
-      }
+      if (raw === null) return memoryFallback.highScore;
       var parsed = parseInt(raw, 10);
-      if (!isFinite(parsed) || parsed < 0) {
-        return memoryFallback.highScore;
-      }
+      if (!isFinite(parsed) || parsed < 0) return memoryFallback.highScore;
       memoryFallback.highScore = parsed;
       return parsed;
     },
 
     setHighScore: function (n) {
       var value = Number(n);
-      if (!isFinite(value) || value < 0) {
-        value = 0;
-      } else {
-        value = Math.floor(value);
-      }
+      value = (!isFinite(value) || value < 0) ? 0 : Math.floor(value);
       memoryFallback.highScore = value;
       safeSet(KEYS.highScore, String(value));
       return value;
@@ -62,9 +62,7 @@
 
     isMuted: function () {
       var raw = safeGet(KEYS.muted);
-      if (raw === null) {
-        return memoryFallback.muted;
-      }
+      if (raw === null) return memoryFallback.muted;
       var muted = raw === 'true' || raw === '1';
       memoryFallback.muted = muted;
       return muted;
@@ -75,6 +73,48 @@
       memoryFallback.muted = muted;
       safeSet(KEYS.muted, muted ? '1' : '0');
       return muted;
+    },
+
+    getSettings: function () {
+      var raw = safeGet(KEYS.settings);
+      var out = {
+        volume: memoryFallback.settings.volume,
+        speedPref: memoryFallback.settings.speedPref,
+        shake: memoryFallback.settings.shake,
+        rain: memoryFallback.settings.rain
+      };
+      if (raw) {
+        try {
+          var parsed = JSON.parse(raw);
+          if (typeof parsed.volume === 'number' && isFinite(parsed.volume)) {
+            out.volume = Math.max(0, Math.min(1, parsed.volume));
+          }
+          if (typeof parsed.speedPref === 'number' && isFinite(parsed.speedPref)) {
+            out.speedPref = Math.max(0.75, Math.min(1.3, parsed.speedPref));
+          }
+          if (typeof parsed.shake === 'boolean') out.shake = parsed.shake;
+          if (typeof parsed.rain === 'boolean') out.rain = parsed.rain;
+        } catch (e) {}
+      }
+      memoryFallback.settings = out;
+      return out;
+    },
+
+    setSettings: function (patch) {
+      var current = storage.getSettings();
+      if (patch && typeof patch === 'object') {
+        if (typeof patch.volume === 'number' && isFinite(patch.volume)) {
+          current.volume = Math.max(0, Math.min(1, patch.volume));
+        }
+        if (typeof patch.speedPref === 'number' && isFinite(patch.speedPref)) {
+          current.speedPref = Math.max(0.75, Math.min(1.3, patch.speedPref));
+        }
+        if (typeof patch.shake === 'boolean') current.shake = patch.shake;
+        if (typeof patch.rain === 'boolean') current.rain = patch.rain;
+      }
+      memoryFallback.settings = current;
+      safeSet(KEYS.settings, JSON.stringify(current));
+      return current;
     }
   };
 

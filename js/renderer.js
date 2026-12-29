@@ -153,7 +153,7 @@ window.Brix = window.Brix || {};
     ctx.fillRect(0, 0, W, H);
 
     // Chuva sutil na Cidade das Lágrimas
-    if (Brix.state.theme === 'tears') {
+    if (Brix.state.theme === 'tears' && (!Brix.settings || Brix.settings.rain !== false)) {
       ctx.strokeStyle = 'rgba(155, 205, 240, 0.14)';
       ctx.lineWidth = 1;
       ctx.beginPath();

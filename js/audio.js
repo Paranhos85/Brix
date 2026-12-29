@@ -13,6 +13,7 @@
   var noiseBuffer = null;
   var unlocked = false;
   var muted = false;
+  var volume = 0.65;
 
   var BRICK_SCALE = [
     293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25,
@@ -27,6 +28,19 @@
     return false;
   }
 
+  function readStorageVolume() {
+    try {
+      var st = window.Brix.storage;
+      if (st && typeof st.getSettings === 'function') {
+        var s = st.getSettings();
+        if (s && typeof s.volume === 'number' && isFinite(s.volume)) {
+          return Math.max(0, Math.min(1, s.volume));
+        }
+      }
+    } catch (_) {}
+    return 0.65;
+  }
+
   function writeStorageMute(value) {
     try {
       var st = window.Brix.storage;
@@ -35,6 +49,7 @@
   }
 
   muted = readStorageMute();
+  volume = readStorageVolume();
 
   function createNoiseBuffer(audioCtx) {
     try {
@@ -226,13 +241,29 @@
 
   function isMuted() { return muted; }
 
+  function getVolume() { return volume; }
+
+  function setVolume(val) {
+    var v = Number(val);
+    if (!isFinite(v)) v = 0.65;
+    volume = Math.max(0, Math.min(1, v));
+    try {
+      if (ctx && masterGain && !muted) {
+        var now = ctx.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setTargetAtTime(volume, now, 0.02);
+      }
+    } catch (_) {}
+    return volume;
+  }
+
   function setMuted(value) {
     muted = Boolean(value);
     try {
       if (ctx && masterGain) {
         var now = ctx.currentTime;
         masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(muted ? 0 : 0.65, now, 0.02);
+        masterGain.gain.setTargetAtTime(muted ? 0 : volume, now, 0.02);
       }
     } catch (_) {}
     writeStorageMute(muted);
@@ -365,6 +396,8 @@
   window.Brix.audio = {
     unlock: unlock,
     isMuted: isMuted,
+    getVolume: getVolume,
+    setVolume: setVolume,
     setMuted: setMuted,
     toggleMute: toggleMute,
     playLaunch: playLaunch,
