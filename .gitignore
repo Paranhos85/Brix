@@ -9,3 +9,6 @@ desktop.ini
 
 # Atalhos locais do Windows
 *.lnk
+
+# Trilha sonora local (não subir no repositório público)
+soundtrack/
