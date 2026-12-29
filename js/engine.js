@@ -3,11 +3,22 @@ window.Brix = window.Brix || {};
 (function (Brix) {
   'use strict';
 
+  var hudTick = 0;
+
   function loadLevel(levelNumber) {
     var def = Brix.levels.get(levelNumber);
     Brix.bricks = def.bricks;
     Brix.state.levelName = def.name;
     Brix.state.levelSubtitle = def.subtitle;
+    Brix.state.theme = def.theme || 'crossroads';
+    Brix.state.bricksBrokenInStage = 0;
+    Brix.state.movePhase = 0;
+    Brix.state.moveDir = 1;
+    var count = 0;
+    for (var i = 0; i < def.bricks.length; i++) {
+      if (!def.bricks[i].indestructible) count += 1;
+    }
+    Brix.state.totalBreakableInStage = count;
   }
 
   function start(resetAll) {
@@ -16,8 +27,10 @@ window.Brix = window.Brix || {};
       state.score = 0;
       state.lives = state.maxLives;
       state.level = 1;
+      state.soul = 0;
     }
     Brix.renderer.clearParticles();
+    Brix.floatTexts = [];
     loadLevel(state.level);
     Brix.resetEntities();
     state.mode = 'playing';
@@ -36,7 +49,7 @@ window.Brix = window.Brix || {};
         'PAUSA',
         state.levelName + ' · O silêncio aguarda seu retorno',
         'Continuar',
-        'P ou Esc para retomar · M para silenciar'
+        'Shift dash · E Alma · P retomar · M som'
       );
     } else if (state.mode === 'paused') {
       state.mode = 'playing';
@@ -46,61 +59,105 @@ window.Brix = window.Brix || {};
     }
   }
 
+  function updateMovingBricks(dt) {
+    var bricks = Brix.bricks;
+    var speed = 46;
+    var hitEdge = false;
+    for (var i = 0; i < bricks.length; i++) {
+      var b = bricks[i];
+      if (!b.alive || !b.moving) continue;
+      b.x += speed * Brix.state.moveDir * dt;
+      if (b.x <= Brix.WALL_LEFT + 6 || b.x + b.w >= Brix.WALL_RIGHT - 6) {
+        hitEdge = true;
+      }
+    }
+    if (hitEdge) {
+      Brix.state.moveDir *= -1;
+      for (var j = 0; j < bricks.length; j++) {
+        var br = bricks[j];
+        if (!br.alive || !br.moving) continue;
+        br.x = Math.max(Brix.WALL_LEFT + 6, Math.min(Brix.WALL_RIGHT - 6 - br.w, br.x));
+      }
+    }
+  }
+
   function update(dt) {
     var state = Brix.state;
     Brix.renderer.updateEffects(dt);
 
     if (state.mode !== 'playing') return;
 
-    var paddle = Brix.paddle;
-    var ball = Brix.ball;
+    if (state.hitstop > 0) {
+      state.hitstop = Math.max(0, state.hitstop - dt);
+      return;
+    }
 
-    if (state.keys.left) paddle.x -= paddle.speed * dt;
-    if (state.keys.right) paddle.x += paddle.speed * dt;
+    var paddle = Brix.paddle;
+    if (paddle.dashCooldown > 0) paddle.dashCooldown = Math.max(0, paddle.dashCooldown - dt);
+
+    if (paddle.dashTimer > 0) {
+      paddle.dashTimer = Math.max(0, paddle.dashTimer - dt);
+      paddle.afterimages.push({ x: paddle.x, w: paddle.w, life: 0.22 });
+      paddle.x += paddle.dashDir * paddle.dashSpeed * dt;
+    } else {
+      if (state.keys.left) paddle.x -= paddle.speed * dt;
+      if (state.keys.right) paddle.x += paddle.speed * dt;
+    }
     paddle.x = Math.max(
       Brix.WALL_LEFT + 2,
       Math.min(Brix.WALL_RIGHT - 2 - paddle.w, paddle.x)
     );
 
-    if (state.ballAttached) {
-      ball.x = paddle.x + paddle.w / 2;
-      ball.y = paddle.y - ball.r - 2;
-      return;
-    }
+    updateMovingBricks(dt);
+    if (Brix.powerups) Brix.powerups.update(dt);
 
-    var subSteps = 3;
-    var subDt = dt / subSteps;
-    for (var s = 0; s < subSteps; s++) {
-      if (state.mode !== 'playing' || state.ballAttached) break;
-      Brix.physics.stepBall(subDt, {
-        onScore: function () {
-          Brix.ui.updateHud();
-        },
-        onLoseLife: function () {
-          Brix.ui.updateHud();
-          if (state.lives <= 0) {
-            state.mode = 'gameover';
-            if (Brix.audio) Brix.audio.playGameOver();
-            Brix.ui.setOverlay(
-              true,
-              'RECOLHIDO',
-              'Pontos: ' + state.score + ' · Recorde: ' + state.highScore,
-              'Tentar Novamente',
-              'Espaço ou clique para reiniciar'
-            );
-          } else {
-            Brix.physics.resetBallOnPaddle();
+    if (state.ballAttached && Brix.balls.length > 0) {
+      Brix.balls[0].x = paddle.x + paddle.w / 2;
+      Brix.balls[0].y = paddle.y - Brix.balls[0].r - 2;
+    } else {
+      var subSteps = 4;
+      var subDt = dt / subSteps;
+      for (var s = 0; s < subSteps; s++) {
+        if (state.mode !== 'playing' || state.ballAttached) break;
+        Brix.physics.stepBalls(subDt, {
+          onScore: function () {
+            Brix.ui.updateHud();
+          },
+          onLoseLife: function () {
+            Brix.ui.updateHud();
+            if (state.lives <= 0) {
+              state.mode = 'gameover';
+              if (Brix.audio) Brix.audio.playGameOver();
+              Brix.ui.setOverlay(
+                true,
+                'RECOLHIDO',
+                'Pontos: ' + state.score + ' · Recorde: ' + state.highScore,
+                'Tentar Novamente',
+                'Espaço ou clique para reiniciar'
+              );
+            } else {
+              Brix.physics.resetBallOnPaddle();
+            }
           }
-        }
-      });
+        });
+      }
+
+      for (var bi = 0; bi < Brix.balls.length; bi++) {
+        var ball = Brix.balls[bi];
+        ball.trail.push({ x: ball.x, y: ball.y });
+        if (ball.trail.length > 14) ball.trail.shift();
+      }
     }
 
-    ball.trail.push({ x: ball.x, y: ball.y });
-    if (ball.trail.length > 12) ball.trail.shift();
+    hudTick += dt;
+    if (hudTick >= 0.12) {
+      hudTick = 0;
+      Brix.ui.updateHud();
+    }
 
     var allCleared = true;
     for (var i = 0; i < Brix.bricks.length; i++) {
-      if (Brix.bricks[i].alive) {
+      if (Brix.bricks[i].alive && !Brix.bricks[i].indestructible) {
         allCleared = false;
         break;
       }

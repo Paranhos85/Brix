@@ -3,6 +3,9 @@ window.Brix = window.Brix || {};
 (function (Brix) {
   'use strict';
 
+  var lastTapTime = 0;
+  var lastTapX = 0;
+
   function movePaddleToClientX(canvas, clientX) {
     var rect = canvas.getBoundingClientRect();
     if (!rect.width) return;
@@ -26,7 +29,7 @@ window.Brix = window.Brix || {};
     });
 
     canvas.addEventListener('mousemove', function (e) {
-      if (Brix.state.mode === 'playing') {
+      if (Brix.state.mode === 'playing' && Brix.paddle.dashTimer <= 0) {
         movePaddleToClientX(canvas, e.clientX);
       }
     });
@@ -42,7 +45,15 @@ window.Brix = window.Brix || {};
       unlockAudio();
       if (Brix.state.mode !== 'playing') return;
       e.preventDefault();
-      movePaddleToClientX(canvas, e.touches[0].clientX);
+      var touch = e.touches[0];
+      var now = performance.now();
+      if (now - lastTapTime < 260) {
+        var dir = touch.clientX >= lastTapX ? 1 : -1;
+        Brix.physics.triggerDash(dir);
+      }
+      lastTapTime = now;
+      lastTapX = touch.clientX;
+      movePaddleToClientX(canvas, touch.clientX);
     }, { passive: false });
 
     canvas.addEventListener('touchmove', function (e) {
@@ -60,6 +71,19 @@ window.Brix = window.Brix || {};
     window.addEventListener('keydown', function (e) {
       if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') Brix.state.keys.left = true;
       if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') Brix.state.keys.right = true;
+
+      if (e.key === 'Shift') {
+        unlockAudio();
+        Brix.physics.triggerDash(0);
+      }
+
+      if (e.key === 'e' || e.key === 'E') {
+        unlockAudio();
+        if (Brix.powerups) {
+          Brix.powerups.activateSoul();
+          Brix.ui.updateHud();
+        }
+      }
 
       if (e.key === ' ' || e.code === 'Space') {
         unlockAudio();
@@ -99,6 +123,14 @@ window.Brix = window.Brix || {};
     document.addEventListener('visibilitychange', function () {
       if (document.hidden && Brix.state.mode === 'playing') {
         callbacks.onTogglePause();
+      }
+    });
+
+    els.soulBtn.addEventListener('click', function () {
+      unlockAudio();
+      if (Brix.powerups) {
+        Brix.powerups.activateSoul();
+        Brix.ui.updateHud();
       }
     });
 

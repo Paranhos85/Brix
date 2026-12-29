@@ -9,147 +9,147 @@ window.Brix = window.Brix || {};
   var PLAY_W = WALL_RIGHT - WALL_LEFT;
 
   var PALETTE = {
-    bone: {
-      fill: '#d8d2c5',
-      rim: '#f4f0e6',
-      dark: '#5b564d',
-      glow: 'rgba(244, 240, 230, 0.22)'
-    },
-    tears: {
-      fill: '#4a6b8c',
-      rim: '#8eb8db',
-      dark: '#1d2d3d',
-      glow: 'rgba(118, 173, 219, 0.20)'
-    },
-    crossroads: {
-      fill: '#5c616e',
-      rim: '#959cb0',
-      dark: '#252830',
-      glow: 'rgba(155, 165, 190, 0.16)'
-    },
-    greenpath: {
-      fill: '#4c7a57',
-      rim: '#93c497',
-      dark: '#1d3624',
-      glow: 'rgba(130, 196, 134, 0.18)'
-    },
-    deepnest: {
-      fill: '#4c3f5e',
-      rim: '#8f78ad',
-      dark: '#1e1729',
-      glow: 'rgba(143, 120, 173, 0.18)'
-    },
-    amber: {
-      fill: '#c9823a',
-      rim: '#f2b86d',
-      dark: '#593314',
-      glow: 'rgba(242, 184, 109, 0.22)'
-    }
+    bone: { fill: '#d8d2c5', rim: '#f4f0e6', dark: '#5b564d', glow: 'rgba(244, 240, 230, 0.24)' },
+    tears: { fill: '#4a6b8c', rim: '#8eb8db', dark: '#1d2d3d', glow: 'rgba(118, 173, 219, 0.22)' },
+    crossroads: { fill: '#5c616e', rim: '#959cb0', dark: '#252830', glow: 'rgba(155, 165, 190, 0.16)' },
+    greenpath: { fill: '#4c7a57', rim: '#93c497', dark: '#1d3624', glow: 'rgba(130, 196, 134, 0.22)' },
+    deepnest: { fill: '#4c3f5e', rim: '#8f78ad', dark: '#1e1729', glow: 'rgba(143, 120, 173, 0.22)' },
+    amber: { fill: '#c9823a', rim: '#f2b86d', dark: '#593314', glow: 'rgba(242, 184, 109, 0.28)' },
+    ruin: { fill: '#d96b38', rim: '#ffd1a3', dark: '#59200e', glow: 'rgba(255, 138, 76, 0.36)' },
+    pillar: { fill: '#2c3645', rim: '#5f7087', dark: '#10151e', glow: 'rgba(95, 112, 135, 0.12)' },
+    palace: { fill: '#e5ebf2', rim: '#ffffff', dark: '#6d7a8a', glow: 'rgba(225, 240, 255, 0.30)' }
   };
 
   var BRICK_MAP = {
     '.': null,
-    'b': { key: 'bone', hp: 1, points: 10 },
-    'e': { key: 'crossroads', hp: 1, points: 10 },
-    'v': { key: 'greenpath', hp: 1, points: 10 },
-    't': { key: 'tears', hp: 1, points: 10 },
-    'n': { key: 'deepnest', hp: 1, points: 10 },
-    'a': { key: 'amber', hp: 1, points: 15 },
-    'B': { key: 'bone', hp: 2, points: 25 },
-    'V': { key: 'greenpath', hp: 2, points: 25 },
-    'T': { key: 'tears', hp: 2, points: 25 },
-    'N': { key: 'deepnest', hp: 2, points: 25 },
-    'A': { key: 'amber', hp: 2, points: 30 },
-    'H': { key: 'amber', hp: 3, points: 50 },
-    'S': { key: 'deepnest', hp: 3, points: 45 }
+    'b': { key: 'bone', hp: 1, points: 15 },
+    'e': { key: 'crossroads', hp: 1, points: 15 },
+    'v': { key: 'greenpath', hp: 1, points: 15 },
+    't': { key: 'tears', hp: 1, points: 15 },
+    'n': { key: 'deepnest', hp: 1, points: 15 },
+    'p': { key: 'palace', hp: 1, points: 25 },
+    'a': { key: 'amber', hp: 1, points: 25 },
+    'B': { key: 'bone', hp: 2, points: 35 },
+    'V': { key: 'greenpath', hp: 2, points: 35 },
+    'T': { key: 'tears', hp: 2, points: 35 },
+    'N': { key: 'deepnest', hp: 2, points: 35 },
+    'P': { key: 'palace', hp: 2, points: 45 },
+    'H': { key: 'amber', hp: 3, points: 65 },
+    'S': { key: 'deepnest', hp: 3, points: 60 },
+    'X': { key: 'ruin', hp: 1, points: 40, explosive: true },
+    'Q': { key: 'ruin', hp: 2, points: 55, explosive: true },
+    '#': { key: 'pillar', hp: 999, points: 0, indestructible: true }
   };
 
   var LEVELS = [
     {
       name: 'Encruzilhada',
-      subtitle: 'Os túneis adormecidos despertam',
-      startY: 68,
+      subtitle: 'Corredor aberto — suba ao teto para acelerar',
+      theme: 'crossroads',
+      startY: 72,
       rows: [
-        '..ebabe..',
-        '.e.ebe.e.',
-        'ee.bbb.ee',
-        'e.e.a.e.e',
-        'ee.bbb.ee',
-        '.e.ebe.e.',
-        '..e...e..'
+        'ee..b..ee',
+        'e..bXb..e',
+        'e...b...e',
+        'e.e...e.e',
+        '.e..a..e.'
       ]
     },
     {
       name: 'Caminho Verde',
-      subtitle: 'Arcos de musgo e os primeiros selos',
-      startY: 62,
+      subtitle: 'Ilhas flutuantes e Selos de Ruptura em cadeia',
+      theme: 'greenpath',
+      startY: 64,
       rows: [
-        '..vVVVv..',
-        '.vv...vv.',
-        'vv.bAb.vv',
-        'v.v...v.v',
-        'v.v.V.v.v',
-        'vv.b.b.vv',
-        '.v.vVv.v.'
+        '.vXv.vXv.',
+        'vv...v.vv',
+        '....X....',
+        'vV.....Vv',
+        'vXv...vXv',
+        '.v.....v.'
       ]
     },
     {
       name: 'Cidade das Lágrimas',
-      subtitle: 'Chuva eterna sobre torres antigas',
-      startY: 58,
+      subtitle: 'Pilares eternos exigem ângulos precisos',
+      theme: 'tears',
+      startY: 60,
       rows: [
-        'TT.tAt.TT',
-        'Tt.T.T.tT',
-        'TT.tTt.TT',
-        'Tt..b..tT',
-        'TT.tTt.TT',
-        'Tt.T.T.tT',
-        'TB.ttt.BT'
+        't.t.T.t.t',
+        '#.t.X.t.#',
+        't.T...T.t',
+        '..#.t.#..',
+        'T.t.Q.t.T',
+        '.t..t..t.'
       ]
     },
     {
       name: 'Ninho Profundo',
-      subtitle: 'Sombras guardam o coração de seda',
+      subtitle: 'Cofre fechado guardando o núcleo de 3 HP',
+      theme: 'deepnest',
       startY: 56,
       rows: [
-        'n.nn.nn.n',
-        '.NN.N.NN.',
-        'nN.SHS.Nn',
-        'nN.HAH.Nn',
-        'nN.SHS.Nn',
-        '.NN.N.NN.',
-        '.n.bBb.n.'
+        'NNNNNNNNN',
+        'N..SHS..N',
+        'N.S.X.S.N',
+        'N..SHS..N',
+        'N.n...n.N',
+        '###.b.###'
+      ]
+    },
+    {
+      name: 'Salão Pálido',
+      subtitle: 'Selos deslizantes no coração do reino',
+      theme: 'palace',
+      startY: 60,
+      movingRows: [2, 4],
+      rows: [
+        '.pP.H.Pp.',
+        'p..pXp..p',
+        '.P.p.p.P.',
+        '..Q...Q..',
+        'p.p.P.p.p',
+        '.p..b..p.'
       ]
     }
   ];
 
-  function buildBricks(rows, startY, cycle) {
+  function buildBricks(def, cycle) {
     var cols = 9;
     var w = 42;
     var h = 20;
     var gapX = 5;
-    var gapY = 6;
+    var gapY = 7;
     var totalW = cols * w + (cols - 1) * gapX;
     var startX = WALL_LEFT + Math.round((PLAY_W - totalW) / 2);
     var bonusMult = 1 + cycle * 0.25;
+    var movingSet = def.movingRows || [];
     var bricks = [];
 
-    for (var r = 0; r < rows.length; r++) {
-      var line = rows[r];
+    for (var r = 0; r < def.rows.length; r++) {
+      var line = def.rows[r];
+      var isMoving = movingSet.indexOf(r) !== -1;
       for (var c = 0; c < line.length; c++) {
         var spec = BRICK_MAP[line.charAt(c)];
         if (!spec) continue;
+        var baseX = startX + c * (w + gapX);
+        var hp = spec.indestructible ? spec.hp : Math.min(3, spec.hp + (cycle > 0 && spec.hp === 1 && (r + c) % 4 === 0 ? 1 : 0));
         bricks.push({
-          x: startX + c * (w + gapX),
-          y: startY + r * (h + gapY),
+          x: baseX,
+          y: def.startY + r * (h + gapY),
           w: w,
           h: h,
           alive: true,
-          hp: spec.hp,
-          maxHp: spec.hp,
+          hp: hp,
+          maxHp: hp,
           color: PALETTE[spec.key],
-          notch: spec.hp >= 2 ? spec.hp - 1 : (r + c) % 2,
-          points: Math.round(spec.points * bonusMult)
+          notch: spec.explosive ? 2 : (hp >= 2 && !spec.indestructible ? hp - 1 : (r + c) % 2),
+          points: Math.round(spec.points * bonusMult),
+          explosive: Boolean(spec.explosive),
+          indestructible: Boolean(spec.indestructible),
+          moving: isMoving,
+          row: r,
+          col: c
         });
       }
     }
@@ -179,7 +179,9 @@ window.Brix = window.Brix || {};
       return {
         name: def.name,
         subtitle: subtitle,
-        bricks: buildBricks(def.rows, def.startY, cycle)
+        theme: def.theme,
+        bricks: buildBricks(def, cycle),
+        hasMovingRows: Boolean(def.movingRows && def.movingRows.length)
       };
     }
   };

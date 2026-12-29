@@ -13,6 +13,10 @@ window.Brix = window.Brix || {};
     els.level = document.getElementById('levelEl');
     els.levelName = document.getElementById('levelNameEl');
     els.lives = document.getElementById('livesEl');
+    els.soulFill = document.getElementById('soulFillEl');
+    els.soulBtn = document.getElementById('soulBtn');
+    els.speedEl = document.getElementById('speedEl');
+    els.buffsEl = document.getElementById('buffsEl');
     els.muteBtn = document.getElementById('muteBtn');
     els.pauseBtn = document.getElementById('pauseBtn');
     els.overlay = document.getElementById('overlay');
@@ -36,6 +40,25 @@ window.Brix = window.Brix || {};
       pip.className = 'soul-pip' + (i >= s.lives ? ' lost' : '');
       els.lives.appendChild(pip);
     }
+
+    var pct = s.soulTimer > 0
+      ? Math.round((s.soulTimer / 4.6) * 100)
+      : Math.round((s.soul / s.soulMax) * 100);
+    els.soulFill.style.width = Math.max(0, Math.min(100, pct)) + '%';
+
+    var soulReady = s.soul >= s.soulMax && s.soulTimer === 0;
+    els.soulBtn.classList.toggle('ready', soulReady);
+    els.soulBtn.classList.toggle('active', s.soulTimer > 0);
+    els.soulBtn.textContent = s.soulTimer > 0 ? 'Alma!' : (soulReady ? 'Alma (E)' : 'Alma');
+
+    var speedMult = (Brix.getTargetSpeed() / Brix.ballConfig.baseSpeed).toFixed(2);
+    els.speedEl.textContent = speedMult + 'x';
+
+    var buffs = [];
+    if (s.furyTimer > 0) buffs.push('Fúria ' + Math.ceil(s.furyTimer) + 's');
+    if (s.wideTimer > 0) buffs.push('Lâmina ' + Math.ceil(s.wideTimer) + 's');
+    if (Brix.balls.length > 1) buffs.push(Brix.balls.length + ' Orbes');
+    els.buffsEl.textContent = buffs.join(' · ');
 
     els.pauseBtn.textContent = s.mode === 'paused' ? 'Retomar' : 'Pausa';
 

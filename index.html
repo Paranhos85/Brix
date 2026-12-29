@@ -16,6 +16,7 @@
         <span>Pts <strong class="hud-value" id="scoreEl">0</strong></span>
         <span>Rec <strong class="hud-value" id="highScoreEl">0</strong></span>
         <span>Nív <strong class="hud-value" id="levelEl">1</strong></span>
+        <span>Vel <strong class="hud-value" id="speedEl">1.00x</strong></span>
       </div>
       <div class="hud-group">
         <div class="lives" id="livesEl" aria-label="Vidas"></div>
@@ -24,7 +25,16 @@
       </div>
     </div>
 
-    <div class="level-name" id="levelNameEl">Encruzilhada</div>
+    <div class="sub-hud">
+      <div class="soul-wrap">
+        <div class="soul-bar" aria-label="Barra de Alma">
+          <div class="soul-fill" id="soulFillEl"></div>
+        </div>
+        <button class="hud-btn" id="soulBtn" type="button">Alma</button>
+      </div>
+      <span id="levelNameEl">Encruzilhada</span>
+      <span class="buffs" id="buffsEl"></span>
+    </div>
 
     <div class="stage" id="stage">
       <canvas id="game" class="show-cursor" aria-label="Jogo Brix"></canvas>
@@ -32,11 +42,11 @@
       <div class="overlay" id="overlay">
         <h1 class="title" id="ovTitle">BRIX</h1>
         <div class="ornament"><span></span></div>
-        <p class="subtitle" id="ovSubtitle">Os túneis adormecidos despertam</p>
+        <p class="subtitle" id="ovSubtitle">Corredor aberto — suba ao teto para acelerar</p>
         <button class="action-btn" id="ovBtn" type="button">Jogar</button>
         <p class="hint" id="ovHint">
-          Mouse, toque ou ← / → (A / D) para mover<br />
-          Espaço ou toque para lançar · P pausa · M som
+          Mouse, toque ou ← / → (A / D) · Shift ou duplo toque: Dash<br />
+          Espaço: lançar · E: Foco de Alma · P pausa · M som
         </p>
       </div>
     </div>
@@ -46,6 +56,7 @@
   <script defer src="./js/audio.js"></script>
   <script defer src="./js/levels.js"></script>
   <script defer src="./js/state.js"></script>
+  <script defer src="./js/powerups.js"></script>
   <script defer src="./js/physics.js"></script>
   <script defer src="./js/renderer.js"></script>
   <script defer src="./js/ui.js"></script>

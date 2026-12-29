@@ -30,42 +30,94 @@ window.Brix = window.Brix || {};
     level: 1,
     levelName: 'Encruzilhada',
     levelSubtitle: '',
+    theme: 'crossroads',
+    bricksBrokenInStage: 0,
+    totalBreakableInStage: 0,
     combo: 0,
     ballAttached: true,
+    hitstop: 0,
     shakeTime: 0,
     shakeAmp: 0,
     lastTime: 0,
+    movePhase: 0,
+    moveDir: 1,
+    // Habilidade ativa: Barra de Alma
+    soul: 0,
+    soulMax: 100,
+    soulTimer: 0,
+    // Buffs de cápsulas
+    wideTimer: 0,
+    furyTimer: 0,
     keys: { left: false, right: false }
   };
 
   Brix.paddle = {
+    baseW: 96,
     w: 96,
     h: 13,
     x: (WORLD_W - 96) / 2,
     y: WORLD_H - 46,
-    speed: 420
+    speed: 490,
+    dashTimer: 0,
+    dashCooldown: 0,
+    dashDir: 0,
+    dashSpeed: 1080,
+    afterimages: []
   };
 
-  Brix.ball = {
+  Brix.ballConfig = {
     r: 7,
-    x: WORLD_W / 2,
-    y: WORLD_H - 60,
-    vx: 0,
-    vy: 0,
-    baseSpeed: 335,
-    trail: []
+    baseSpeed: 390,
+    maxSpeed: 640
   };
 
+  Brix.balls = [];
   Brix.bricks = [];
+  Brix.capsules = [];
+  Brix.floatTexts = [];
+  Brix.shockwaves = [];
+
+  Brix.createBall = function (x, y, vx, vy) {
+    return {
+      r: Brix.ballConfig.r,
+      x: x,
+      y: y,
+      vx: vx,
+      vy: vy,
+      trail: []
+    };
+  };
+
+  Brix.getTargetSpeed = function () {
+    var s = Brix.state;
+    var stageRamp = Math.min(s.level - 1, 8) * 22;
+    var brickRamp = s.bricksBrokenInStage * 4.5;
+    var comboBoost = Math.min(s.combo, 10) * 3.5;
+    var furyBoost = s.furyTimer > 0 ? 78 : 0;
+    return Math.min(
+      Brix.ballConfig.maxSpeed,
+      Brix.ballConfig.baseSpeed + stageRamp + brickRamp + comboBoost + furyBoost
+    );
+  };
 
   Brix.resetEntities = function () {
-    Brix.paddle.x = (WORLD_W - Brix.paddle.w) / 2;
-    Brix.state.combo = 0;
-    Brix.state.ballAttached = true;
-    Brix.ball.x = Brix.paddle.x + Brix.paddle.w / 2;
-    Brix.ball.y = Brix.paddle.y - Brix.ball.r - 2;
-    Brix.ball.vx = 0;
-    Brix.ball.vy = 0;
-    Brix.ball.trail = [];
+    var s = Brix.state;
+    var p = Brix.paddle;
+    p.w = p.baseW;
+    p.x = (WORLD_W - p.w) / 2;
+    p.dashTimer = 0;
+    p.dashCooldown = 0;
+    p.dashDir = 0;
+    p.afterimages = [];
+    s.combo = 0;
+    s.wideTimer = 0;
+    s.furyTimer = 0;
+    s.soulTimer = 0;
+    s.ballAttached = true;
+    Brix.capsules = [];
+    Brix.shockwaves = [];
+    Brix.balls = [
+      Brix.createBall(p.x + p.w / 2, p.y - Brix.ballConfig.r - 2, 0, 0)
+    ];
   };
 })(window.Brix);
