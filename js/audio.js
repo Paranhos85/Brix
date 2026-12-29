@@ -385,11 +385,9 @@
     try {
       if (!canPlay()) return;
       var now = ctx.currentTime;
-      var notes = [293.66, 349.23, 440.00, 523.25, 659.25, 880.00];
-      for (var i = 0; i < notes.length; i++) {
-        var t = now + i * 0.085;
-        playTone({ time: t, type: 'sine', freq: notes[i], duration: i === notes.length - 1 ? 1.4 : 0.8, attack: 0.018, gain: 0.11, reverb: 0.88 });
-      }
+      playTone({ time: now, type: 'triangle', freq: 293.66, duration: 0.42, attack: 0.015, gain: 0.075, filterFreq: 1200, reverb: 0.55 });
+      playTone({ time: now + 0.09, type: 'sine', freq: 440.00, duration: 0.56, attack: 0.02, gain: 0.085, reverb: 0.62 });
+      playNoise({ time: now, duration: 0.22, attack: 0.015, filterType: 'bandpass', freq: 1400, endFreq: 2400, Q: 2.0, gain: 0.028, reverb: 0.5 });
     } catch (_) {}
   }
 
