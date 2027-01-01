@@ -23,6 +23,7 @@ window.Brix = window.Brix || {};
   Brix.WALL_LEFT = WALL_LEFT;
   Brix.WALL_RIGHT = WALL_RIGHT;
   Brix.TOP_Y = TOP_Y;
+  Brix.MOVING_BRICK_SPEED = 46;
   Brix.MAX_DT = 0.033;
   Brix.settings = initialSettings;
 

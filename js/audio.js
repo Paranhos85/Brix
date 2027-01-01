@@ -97,7 +97,7 @@
       compressor.release.setValueAtTime(0.18, ctx.currentTime);
 
       masterGain = ctx.createGain();
-      masterGain.gain.setValueAtTime(muted ? 0 : volume, ctx.currentTime);
+      masterGain.gain.setValueAtTime(effectsMuted() ? 0 : volume, ctx.currentTime);
 
       dryGain = ctx.createGain();
       dryGain.gain.setValueAtTime(0.88, ctx.currentTime);
@@ -130,7 +130,7 @@
   }
 
   function canPlay() {
-    if (muted) return false;
+    if (effectsMuted()) return false;
     var audioCtx = ensureContext();
     if (!audioCtx) return false;
     if (audioCtx.state === 'suspended') {
@@ -239,6 +239,10 @@
     }
   }
 
+  function effectsMuted() {
+    return muted || (window.Brix.settings && window.Brix.settings.effectsEnabled === false);
+  }
+
   function isMuted() { return muted; }
 
   function getVolume() { return volume; }
@@ -248,10 +252,10 @@
     if (!isFinite(v)) v = 0.65;
     volume = Math.max(0, Math.min(1, v));
     try {
-      if (ctx && masterGain && !muted) {
+      if (ctx && masterGain) {
         var now = ctx.currentTime;
         masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(volume, now, 0.02);
+        masterGain.gain.setTargetAtTime(effectsMuted() ? 0 : volume, now, 0.02);
       }
     } catch (_) {}
     return volume;
@@ -259,13 +263,7 @@
 
   function setMuted(value) {
     muted = Boolean(value);
-    try {
-      if (ctx && masterGain) {
-        var now = ctx.currentTime;
-        masterGain.gain.cancelScheduledValues(now);
-        masterGain.gain.setTargetAtTime(muted ? 0 : volume, now, 0.02);
-      }
-    } catch (_) {}
+    setVolume(volume);
     writeStorageMute(muted);
     return muted;
   }

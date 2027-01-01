@@ -26,6 +26,7 @@ window.Brix = window.Brix || {};
 
   function start(resetAll, chosenMode) {
     var state = Brix.state;
+    if (state.panel) return;
     if (chosenMode === 'story' || chosenMode === 'endless') {
       state.gameMode = chosenMode;
     }
@@ -43,6 +44,7 @@ window.Brix = window.Brix || {};
     loadLevel(state.level);
     Brix.resetEntities();
     state.mode = 'playing';
+    Brix.input.syncKeys();
     state.lastTime = performance.now();
     Brix.ui.updateHud();
     Brix.ui.setOverlay(false);
@@ -52,6 +54,7 @@ window.Brix = window.Brix || {};
   function togglePause() {
     var state = Brix.state;
     if (state.mode === 'playing') {
+      Brix.input.clearKeys();
       state.mode = 'paused';
       Brix.ui.updateHud();
       if (Brix.music) Brix.music.syncWithState();
@@ -63,8 +66,9 @@ window.Brix = window.Brix || {};
         'Shift dash · E Alma · Q curar · P retomar · M som',
         false
       );
-    } else if (state.mode === 'paused') {
+    } else if (state.mode === 'paused' && !state.panel) {
       state.mode = 'playing';
+      Brix.input.syncKeys();
       state.lastTime = performance.now();
       Brix.ui.updateHud();
       Brix.ui.setOverlay(false);
@@ -74,23 +78,33 @@ window.Brix = window.Brix || {};
 
   function updateMovingBricks(dt) {
     var bricks = Brix.bricks;
-    var speed = 46;
-    var hitEdge = false;
+    var speed = Brix.MOVING_BRICK_SPEED;
+    var dir = Brix.state.moveDir;
+    var step = speed * dt;
+    var room = Infinity;
     for (var i = 0; i < bricks.length; i++) {
       var b = bricks[i];
       if (!b.alive || !b.moving) continue;
-      b.x += speed * Brix.state.moveDir * dt;
-      if (b.x <= Brix.WALL_LEFT + 6 || b.x + b.w >= Brix.WALL_RIGHT - 6) {
-        hitEdge = true;
-      }
+      room = Math.min(room, dir > 0 ? Brix.WALL_RIGHT - 6 - b.w - b.x : b.x - Brix.WALL_LEFT - 6);
     }
-    if (hitEdge) {
-      Brix.state.moveDir *= -1;
-      for (var j = 0; j < bricks.length; j++) {
-        var br = bricks[j];
-        if (!br.alive || !br.moving) continue;
-        br.x = Math.max(Brix.WALL_LEFT + 6, Math.min(Brix.WALL_RIGHT - 6 - br.w, br.x));
+    if (step >= room) {
+      step = room - (step - room);
+      Brix.state.moveDir = -dir;
+    }
+    for (var j = 0; j < bricks.length; j++) {
+      var br = bricks[j];
+      if (br.alive && br.moving) br.x += dir * step;
+    }
+    // Inverta a fileira inteira se ela fechar a passagem da bola.
+    if (room === Infinity || Brix.state.ballAttached) return;
+    for (var k = 0; k < Brix.balls.length; k++) {
+      var ball = Brix.balls[k];
+      if (Brix.physics.safeReturn(ball, ball.x, ball.y)) continue;
+      for (var m = 0; m < bricks.length; m++) {
+        if (bricks[m].alive && bricks[m].moving) bricks[m].x -= dir * step;
       }
+      Brix.state.moveDir = -dir;
+      break;
     }
   }
 
@@ -98,7 +112,7 @@ window.Brix = window.Brix || {};
     var state = Brix.state;
     Brix.renderer.updateEffects(dt);
 
-    if (state.mode !== 'playing') return;
+    if (state.mode !== 'playing' || state.panel) return;
 
     if (state.hitstop > 0) {
       state.hitstop = Math.max(0, state.hitstop - dt);
@@ -127,10 +141,10 @@ window.Brix = window.Brix || {};
       Math.min(Brix.WALL_RIGHT - 2 - paddle.w, paddle.x)
     );
 
-    updateMovingBricks(dt);
     if (Brix.powerups) Brix.powerups.update(dt);
 
     if (state.ballAttached && Brix.balls.length > 0) {
+      updateMovingBricks(dt);
       Brix.balls[0].x = paddle.x + paddle.w / 2;
       Brix.balls[0].y = paddle.y - Brix.balls[0].r - 2;
     } else {
@@ -138,6 +152,7 @@ window.Brix = window.Brix || {};
       var subDt = dt / subSteps;
       for (var s = 0; s < subSteps; s++) {
         if (state.mode !== 'playing' || state.ballAttached) break;
+        updateMovingBricks(subDt);
         Brix.physics.stepBalls(subDt, {
           onScore: function () {
             Brix.ui.updateHud();
@@ -186,7 +201,7 @@ window.Brix = window.Brix || {};
       }
     }
 
-    if (allCleared) {
+    if (allCleared && state.lives > 0) {
       var clearedName = state.levelName;
       state.mode = 'stage_clear';
       state.level += 1;

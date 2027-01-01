@@ -3,14 +3,33 @@ window.Brix = window.Brix || {};
 (function (Brix) {
   'use strict';
 
-  var lastTapTime = 0;
+  var lastTapTime = -Infinity;
   var lastTapX = 0;
 
-  function movePaddleToClientX(canvas, clientX) {
+  var dashTouchX = null;
+  var held = {};
+
+  function movePaddleToClientX(canvas, clientX, relative) {
+    if (Brix.paddle.dashTimer > 0) return;
     var rect = canvas.getBoundingClientRect();
     if (!rect.width) return;
     var normX = ((clientX - rect.left) / rect.width) * Brix.WORLD_W;
     var paddle = Brix.paddle;
+    if (relative) {
+      var previous = (dashTouchX - rect.left) * Brix.WORLD_W / rect.width;
+      var delta = normX - previous;
+      var center = paddle.x + paddle.w / 2;
+      // Compense o desvio perto da parede.
+      var remaining = delta < 0 ? previous : Brix.WORLD_W - previous;
+      var distance = delta < 0 ? center : Brix.WORLD_W - center;
+      var edge = paddle.w / 2;
+      var margin = Math.min(remaining, edge);
+      var left = Math.max(0, remaining - Math.abs(delta));
+      if (margin > 0 && left < margin && distance > remaining) {
+        delta += (delta < 0 ? -1 : 1) * (distance - remaining) * (1 - left / margin);
+      }
+      normX = center + delta;
+    }
     var nextX = Math.max(
       Brix.WALL_LEFT + 2,
       Math.min(Brix.WALL_RIGHT - 2 - paddle.w, normX - paddle.w / 2)
@@ -21,6 +40,32 @@ window.Brix = window.Brix || {};
     paddle.x = nextX;
   }
 
+  function syncKeys() {
+    var state = Brix.state;
+    var active = state.mode === 'playing' && !state.panel;
+    state.keys.left = active && !!(held.arrowleft || held.a);
+    state.keys.right = active && !!(held.arrowright || held.d);
+  }
+
+  function trackKey(e, down) {
+    var key = (e.key || '').toLowerCase();
+    if (key !== 'arrowleft' && key !== 'arrowright' && key !== 'a' && key !== 'd') return;
+    held[key] = down && !document.hidden && (!document.hasFocus || document.hasFocus());
+    syncKeys();
+  }
+
+  function forgetKeys() {
+    held = {};
+    clearKeys();
+  }
+
+  function clearKeys() {
+    Brix.state.keys.left = false;
+    Brix.state.keys.right = false;
+    lastTapTime = -Infinity;
+    dashTouchX = null;
+  }
+
   function init(els, callbacks) {
     var canvas = els.canvas;
 
@@ -29,11 +74,20 @@ window.Brix = window.Brix || {};
       if (Brix.music) Brix.music.unlock();
     }
 
+    function enableIfMuted() {
+      if (!Brix.audio || !Brix.audio.isMuted()) return false;
+      Brix.audio.setMuted(false);
+      if (Brix.music) Brix.music.setMuted(false);
+      Brix.ui.updateHud();
+      return true;
+    }
+
     function openPanel(name) {
       unlockAudio();
       if (Brix.state.mode === 'playing') {
         callbacks.onTogglePause();
       }
+      clearKeys();
       Brix.ui.showPanel(name);
     }
 
@@ -62,11 +116,14 @@ window.Brix = window.Brix || {};
       unlockAudio();
       if (Brix.state.mode !== 'playing' || Brix.state.panel) return;
       e.preventDefault();
+      dashTouchX = null;
       var touch = e.touches[0];
       var now = performance.now();
       if (now - lastTapTime < 260) {
-        var dir = touch.clientX >= lastTapX ? 1 : -1;
-        Brix.physics.triggerDash(dir);
+        var dir = touch.clientX === lastTapX ? Brix.paddle.lastMoveDir : (touch.clientX > lastTapX ? 1 : -1);
+        if (Brix.paddle.x <= Brix.WALL_LEFT + 2) dir = 1;
+        if (Brix.paddle.x + Brix.paddle.w >= Brix.WALL_RIGHT - 2) dir = -1;
+        if (Brix.physics.triggerDash(dir)) dashTouchX = touch.clientX;
       }
       lastTapTime = now;
       lastTapX = touch.clientX;
@@ -76,23 +133,29 @@ window.Brix = window.Brix || {};
     canvas.addEventListener('touchmove', function (e) {
       if (Brix.state.mode !== 'playing' || Brix.state.panel) return;
       e.preventDefault();
-      movePaddleToClientX(canvas, e.touches[0].clientX);
+      var clientX = e.touches[0].clientX;
+      movePaddleToClientX(canvas, clientX, dashTouchX !== null);
+      if (dashTouchX !== null) dashTouchX = clientX;
     }, { passive: false });
 
+    canvas.addEventListener('touchcancel', function () {
+      dashTouchX = null;
+      lastTapTime = -Infinity;
+    });
+
     canvas.addEventListener('touchend', function () {
+      dashTouchX = null;
       if (Brix.state.mode === 'playing' && !Brix.state.panel && Brix.state.ballAttached) {
         Brix.physics.launchBall();
       }
     });
 
     window.addEventListener('keydown', function (e) {
-      if (Brix.state.panel) {
+      trackKey(e, true);
+      if (Brix.state.panel && e.key !== 'm' && e.key !== 'M') {
         if (e.key === 'Escape') closePanel();
         return;
       }
-
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') Brix.state.keys.left = true;
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') Brix.state.keys.right = true;
 
       if (e.key === 'Shift') {
         unlockAudio();
@@ -148,11 +211,12 @@ window.Brix = window.Brix || {};
     });
 
     window.addEventListener('keyup', function (e) {
-      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') Brix.state.keys.left = false;
-      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') Brix.state.keys.right = false;
+      trackKey(e, false);
     });
 
+    window.addEventListener('blur', forgetKeys);
     document.addEventListener('visibilitychange', function () {
+      if (document.hidden) forgetKeys();
       if (document.hidden && Brix.state.mode === 'playing') {
         callbacks.onTogglePause();
       }
@@ -187,6 +251,7 @@ window.Brix = window.Brix || {};
     });
 
     els.pauseBtn.addEventListener('click', function () {
+      if (Brix.state.panel) return;
       unlockAudio();
       if (Brix.state.mode === 'playing' || Brix.state.mode === 'paused') {
         callbacks.onTogglePause();
@@ -201,12 +266,10 @@ window.Brix = window.Brix || {};
     // Controles da página de Opções
     els.optMuteBtn.addEventListener('click', function () {
       unlockAudio();
-      if (Brix.audio) {
-        var nextMuted = Brix.audio.toggleMute();
-        if (Brix.music) Brix.music.setMuted(nextMuted);
-        Brix.ui.updateHud();
-        Brix.ui.syncOptionsUi();
-      }
+      var next = enableIfMuted() || Brix.settings.effectsEnabled === false;
+      Brix.settings = Brix.storage ? Brix.storage.setSettings({ effectsEnabled: next }) : Object.assign(Brix.settings, { effectsEnabled: next });
+      if (Brix.audio) Brix.audio.setVolume(Brix.settings.volume);
+      Brix.ui.syncOptionsUi();
     });
 
     els.optVolume.addEventListener('input', function () {
@@ -220,7 +283,7 @@ window.Brix = window.Brix || {};
     if (els.optMusicBtn) {
       els.optMusicBtn.addEventListener('click', function () {
         unlockAudio();
-        var next = !(Brix.settings.musicEnabled !== false);
+        var next = enableIfMuted() || Brix.settings.musicEnabled === false;
         Brix.settings = Brix.storage ? Brix.storage.setSettings({ musicEnabled: next }) : Object.assign(Brix.settings, { musicEnabled: next });
         if (Brix.music) Brix.music.setEnabled(next);
         Brix.ui.syncOptionsUi();
@@ -288,6 +351,8 @@ window.Brix = window.Brix || {};
   }
 
   Brix.input = {
+    syncKeys: syncKeys,
+    clearKeys: clearKeys,
     init: init
   };
 })(window.Brix);

@@ -10,6 +10,7 @@
 
   var DEFAULT_SETTINGS = {
     volume: 0.65,
+    effectsEnabled: true,
     musicEnabled: true,
     musicVolume: 0.35,
     speedPref: 1.0,
@@ -23,6 +24,7 @@
     muted: false,
     settings: {
       volume: DEFAULT_SETTINGS.volume,
+      effectsEnabled: DEFAULT_SETTINGS.effectsEnabled,
       musicEnabled: DEFAULT_SETTINGS.musicEnabled,
       musicVolume: DEFAULT_SETTINGS.musicVolume,
       speedPref: DEFAULT_SETTINGS.speedPref,
@@ -102,6 +104,7 @@
       var raw = safeGet(KEYS.settings);
       var out = {
         volume: memoryFallback.settings.volume,
+        effectsEnabled: memoryFallback.settings.effectsEnabled,
         musicEnabled: memoryFallback.settings.musicEnabled,
         musicVolume: memoryFallback.settings.musicVolume,
         speedPref: memoryFallback.settings.speedPref,
@@ -114,6 +117,7 @@
           if (typeof parsed.volume === 'number' && isFinite(parsed.volume)) {
             out.volume = Math.max(0, Math.min(1, parsed.volume));
           }
+          if (typeof parsed.effectsEnabled === 'boolean') out.effectsEnabled = parsed.effectsEnabled;
           if (typeof parsed.musicEnabled === 'boolean') out.musicEnabled = parsed.musicEnabled;
           if (typeof parsed.musicVolume === 'number' && isFinite(parsed.musicVolume)) {
             out.musicVolume = Math.max(0, Math.min(1, parsed.musicVolume));
@@ -135,6 +139,7 @@
         if (typeof patch.volume === 'number' && isFinite(patch.volume)) {
           current.volume = Math.max(0, Math.min(1, patch.volume));
         }
+        if (typeof patch.effectsEnabled === 'boolean') current.effectsEnabled = patch.effectsEnabled;
         if (typeof patch.musicEnabled === 'boolean') current.musicEnabled = patch.musicEnabled;
         if (typeof patch.musicVolume === 'number' && isFinite(patch.musicVolume)) {
           current.musicVolume = Math.max(0, Math.min(1, patch.musicVolume));

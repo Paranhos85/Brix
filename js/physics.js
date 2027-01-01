@@ -86,12 +86,40 @@ window.Brix = window.Brix || {};
     s.shakeTime = Math.max(s.shakeTime, duration);
   }
 
+  function fitsBall(x, y, r, brick) {
+    if (x - r < Brix.WALL_LEFT || x + r > Brix.WALL_RIGHT || y - r < Brix.TOP_Y) return false;
+    for (var i = 0; i < Brix.bricks.length; i++) {
+      var b = Brix.bricks[i];
+      if (b === brick || !b.alive) continue;
+      var dx = x - Math.max(b.x, Math.min(x, b.x + b.w));
+      var dy = y - Math.max(b.y, Math.min(y, b.y + b.h));
+      if (dx * dx + dy * dy < r * r) return false;
+    }
+    return true;
+  }
+
+  // Uma fileira em movimento pode ter ocupado a coordenada do subpasso anterior.
+  function safeReturn(ball, x, y) {
+    if (fitsBall(x, y, ball.r)) return { x: x, y: y };
+    for (var d = 0.5; d <= ball.r; d += 0.5) {
+      for (var i = 0; i < 16; i++) {
+        var angle = i * Math.PI / 8;
+        var px = x + d * Math.cos(angle);
+        var py = y + d * Math.sin(angle);
+        if (fitsBall(px, py, ball.r)) return { x: px, y: py };
+      }
+    }
+    return null;
+  }
+
   function stepSingleBall(ball, dt, hooks) {
     var state = Brix.state;
     var paddle = Brix.paddle;
     var bricks = Brix.bricks;
     var piercing = state.soulTimer > 0;
 
+    var prevX = ball.x;
+    var prevY = ball.y;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
 
@@ -152,14 +180,62 @@ window.Brix = window.Brix || {};
       if (dx * dx + dy * dy <= ball.r * ball.r) {
         var bounce = !piercing || b.indestructible || b.hp > 1;
         if (bounce) {
-          var overlapX = (ball.r + b.w / 2) - Math.abs(ball.x - (b.x + b.w / 2));
-          var overlapY = (ball.r + b.h / 2) - Math.abs(ball.y - (b.y + b.h / 2));
-          if (overlapX < overlapY) {
-            ball.vx = -ball.vx;
-            ball.x += ball.vx > 0 ? 1.5 : -1.5;
-          } else {
-            ball.vy = -ball.vy;
-            ball.y += ball.vy > 0 ? 1.5 : -1.5;
+          var sx = ball.x < b.x + b.w / 2 ? -1 : 1;
+          var sy = ball.y < b.y + b.h / 2 ? -1 : 1;
+          var x = (sx < 0 ? b.x : b.x + b.w) + sx * (ball.r + 0.01);
+          var y = (sy < 0 ? b.y : b.y + b.h) + sy * (ball.r + 0.01);
+          var fromX = sx * (prevX - x) >= -0.01;
+          var fromY = sy * (prevY - y) >= -0.01;
+          var side = fromX !== fromY ? fromX : Math.abs(x - ball.x) < Math.abs(y - ball.y);
+          if (sx * ball.vx >= 0 && sy * ball.vy < 0 && dy !== 0) side = false;
+          if (sy * ball.vy >= 0 && sx * ball.vx < 0 && dx !== 0) side = true;
+          var limit = ball.r + 0.02;
+          var nearX = Math.abs(x - ball.x) <= limit;
+          var nearY = Math.abs(y - ball.y) <= limit;
+          var canX = nearX && fitsBall(x, ball.y, ball.r, b);
+          var canY = nearY && fitsBall(ball.x, y, ball.r, b);
+          var bounceX = canX && (side || !canY);
+          var bounceY = canY && !bounceX;
+          if (!canX && !canY) {
+            if (nearX && fitsBall(x, prevY, ball.r, b)) {
+              ball.y = prevY;
+              bounceX = true;
+            } else if (nearY && fitsBall(prevX, y, ball.r, b)) {
+              ball.x = prevX;
+              bounceY = true;
+            } else if (Math.hypot(x - ball.x, y - ball.y) <= limit && fitsBall(x, y, ball.r, b)) {
+              bounceX = bounceY = true;
+            } else {
+              var back = safeReturn(ball, prevX, prevY);
+              if (back) {
+                ball.x = back.x;
+                ball.y = back.y;
+              }
+              ball.vx = -ball.vx;
+              ball.vy = -ball.vy;
+              // Se a volta também estiver fechada, procure uma saída local.
+              var v = Math.hypot(ball.vx, ball.vy);
+              for (var k = 1; k <= 16 && !fitsBall(ball.x + ball.vx * dt, ball.y + ball.vy * dt, ball.r); k++) {
+                ball.vx = v * Math.cos(k * Math.PI / 8);
+                ball.vy = v * Math.sin(k * Math.PI / 8);
+                clampBallVertical(ball);
+              }
+            }
+          }
+          if (bounceY) {
+            ball.y = y;
+            ball.vy = sy * Math.abs(ball.vy);
+          }
+          if (bounceX) {
+            ball.x = x;
+            // A bola precisa acompanhar a face móvel sem perder velocidade total.
+            var speed = Math.hypot(ball.vx, ball.vy);
+            var minX = b.moving ? Brix.MOVING_BRICK_SPEED : 0.01;
+            if (Math.abs(ball.vx) < minX) {
+              ball.vx = Math.min(minX, speed * 0.95);
+              ball.vy = (ball.vy < 0 ? -1 : 1) * Math.sqrt(speed * speed - ball.vx * ball.vx);
+            }
+            ball.vx = sx * Math.abs(ball.vx);
           }
           clampBallVertical(ball);
         }
@@ -255,6 +331,7 @@ window.Brix = window.Brix || {};
     resetBallOnPaddle: resetBallOnPaddle,
     launchBall: launchBall,
     triggerDash: triggerDash,
+    safeReturn: safeReturn,
     stepBalls: stepBalls,
     addShake: addShake
   };

@@ -48,6 +48,18 @@ window.Brix = window.Brix || {};
     els.optResetScoreBtn = document.getElementById('optResetScoreBtn');
     els.speedBtns = document.querySelectorAll('[data-speed-pref]');
 
+    var maskSvg = '<svg viewBox="0 0 24 26" aria-hidden="true">' +
+      '<path class="mask-shell" d="M12 2C7.4 2 4 6.1 4 11.4c0 4.5 2.3 9.2 5.4 11.6 1 .8 1.8 1 2.6 1s1.6-.2 2.6-1c3.1-2.4 5.4-7.1 5.4-11.6C20 6.1 16.6 2 12 2z" fill="#eef4fa" stroke="#ffffff" stroke-width="1.2"/>' +
+      '<ellipse class="mask-eye" cx="9" cy="13.2" rx="2.2" ry="3.2" fill="#0b121c"/>' +
+      '<ellipse class="mask-eye" cx="15" cy="13.2" rx="2.2" ry="3.2" fill="#0b121c"/>' +
+      '</svg>';
+    for (var i = 0; i < Brix.state.maxLives; i++) {
+      var pip = document.createElement('span');
+      pip.className = 'mask-icon';
+      pip.innerHTML = maskSvg;
+      els.lives.appendChild(pip);
+    }
+
     syncOptionsUi();
     return els;
   }
@@ -57,8 +69,9 @@ window.Brix = window.Brix || {};
     var muted = Brix.audio ? Brix.audio.isMuted() : false;
 
     if (els.optMuteBtn) {
-      els.optMuteBtn.textContent = muted ? 'Desligado' : 'Ligado';
-      els.optMuteBtn.classList.toggle('is-on', !muted);
+      var effectsOn = st.effectsEnabled !== false;
+      els.optMuteBtn.textContent = !effectsOn ? 'Desligado' : (muted ? 'Mudo geral' : 'Ligado');
+      els.optMuteBtn.classList.toggle('is-on', effectsOn && !muted);
     }
     if (els.optVolume) {
       var pct = Math.round(st.volume * 100);
@@ -67,8 +80,8 @@ window.Brix = window.Brix || {};
     }
     if (els.optMusicBtn) {
       var musicOn = st.musicEnabled !== false;
-      els.optMusicBtn.textContent = musicOn ? 'Ligada' : 'Desligada';
-      els.optMusicBtn.classList.toggle('is-on', musicOn);
+      els.optMusicBtn.textContent = !musicOn ? 'Desligada' : (muted ? 'Mudo geral' : 'Ligada');
+      els.optMusicBtn.classList.toggle('is-on', musicOn && !muted);
     }
     if (els.optMusicVolume) {
       var mpct = Math.round((typeof st.musicVolume === 'number' ? st.musicVolume : 0.35) * 100);
@@ -141,17 +154,8 @@ window.Brix = window.Brix || {};
     els.level.textContent = s.gameMode === 'endless' ? ('∞' + s.level) : String(s.level);
     els.levelName.textContent = s.levelName || '';
 
-    els.lives.innerHTML = '';
-    var maskSvg = '<svg viewBox="0 0 24 26" aria-hidden="true">' +
-      '<path class="mask-shell" d="M12 2C7.4 2 4 6.1 4 11.4c0 4.5 2.3 9.2 5.4 11.6 1 .8 1.8 1 2.6 1s1.6-.2 2.6-1c3.1-2.4 5.4-7.1 5.4-11.6C20 6.1 16.6 2 12 2z" fill="#eef4fa" stroke="#ffffff" stroke-width="1.2"/>' +
-      '<ellipse class="mask-eye" cx="9" cy="13.2" rx="2.2" ry="3.2" fill="#0b121c"/>' +
-      '<ellipse class="mask-eye" cx="15" cy="13.2" rx="2.2" ry="3.2" fill="#0b121c"/>' +
-      '</svg>';
     for (var i = 0; i < s.maxLives; i++) {
-      var pip = document.createElement('span');
-      pip.className = 'mask-icon' + (i >= s.lives ? ' lost' : '');
-      pip.innerHTML = maskSvg;
-      els.lives.appendChild(pip);
+      els.lives.children[i].classList.toggle('lost', i >= s.lives);
     }
 
     var pct = s.soulTimer > 0
@@ -196,6 +200,7 @@ window.Brix = window.Brix || {};
         els.ovAltBtn.style.display = showAlt ? '' : 'none';
       }
       els.ovHint.innerHTML = hintText || '';
+      els.overlay.scrollTop = 0;
       els.overlay.classList.remove('hidden');
       els.canvas.classList.add('show-cursor');
     } else {

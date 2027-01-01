@@ -1,6 +1,6 @@
 'use strict';
 
-var CACHE_NAME = 'brix-v15';
+var CACHE_NAME = 'brix-v17';
 
 var STATIC_ASSETS = [
   './',
@@ -76,6 +76,7 @@ self.addEventListener('fetch', function (event) {
         if (request.mode === 'navigate') {
           return caches.match('./index.html');
         }
+        return Response.error();
       });
     })
   );

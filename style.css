@@ -215,7 +215,7 @@ body {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
-  max-height: calc(100dvh - 108px);
+  max-width: calc((100dvh - 108px) * 0.8);
   background: var(--bg-deep);
   border: 1px solid var(--border-dim);
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.68), inset 0 0 42px rgba(0, 0, 0, 0.75);
@@ -617,7 +617,7 @@ canvas.show-cursor {
   }
 
   .stage {
-    max-height: calc(100dvh - 156px);
+    max-width: calc((100dvh - 156px) * 0.8);
   }
 
   .overlay {
@@ -655,4 +655,41 @@ canvas.show-cursor {
   .opt-slider {
     width: 104px;
   }
+}
+
+@media (max-height: 540px) and (orientation: landscape) {
+  .overlay, .modal {
+    overflow-wrap: anywhere;
+  }
+
+  .overlay {
+    padding: 8px;
+    justify-content: flex-start;
+    overflow-y: auto;
+  }
+
+  .overlay > *, .modal-body > * {
+    flex-shrink: 0;
+    max-width: 100%;
+  }
+
+  .title {
+    margin-top: auto;
+    font-size: 23px;
+    letter-spacing: 0.1em;
+  }
+
+  .ornament { margin: 5px 0; }
+  .subtitle, .hint { font-size: 11px; line-height: 1.35; }
+  .subtitle { margin-bottom: 8px; }
+  .hint { margin: 8px 0 auto; }
+  .mode-actions { gap: 6px; }
+  .action-btn { font-size: 12px; padding: 9px 7px; letter-spacing: 0.08em; max-width: 100%; }
+
+  .modal { inset: 4px; }
+  .modal-head, .modal-body { padding: 8px; }
+  .modal-head h2 { font-size: 13px; }
+  .modal-head, .seg-group { flex-wrap: wrap; }
+  .opt-row { flex-direction: column; align-items: flex-start; gap: 5px; }
+  .opt-row > * { max-width: 100%; }
 }

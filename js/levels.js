@@ -252,7 +252,14 @@ window.Brix = window.Brix || {};
 
     var movingRows = [];
     if (n >= 2 && rng() < 0.55) {
-      movingRows.push(Math.floor(rng() * (rows - 1)));
+      var candidates = [];
+      for (var rowIndex = 0; rowIndex < rows - 1; rowIndex++) {
+        var cells = grid[rowIndex];
+        if (cells.some(Boolean) && !cells.some(function (cell) { return cell && cell.indestructible; })) {
+          candidates.push(rowIndex);
+        }
+      }
+      if (candidates.length) movingRows.push(candidates[Math.floor(rng() * candidates.length)]);
     }
 
     var w = 42;

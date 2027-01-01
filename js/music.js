@@ -163,7 +163,7 @@ window.Brix = window.Brix || {};
 
     currentFile = filename;
     var startNext = function () {
-      if (currentFile !== filename) return;
+      if (currentFile !== filename || muted || !enabled) return;
       try {
         clearInterval(fadeTimer);
         el.src = encodeURI(BASE_PATH + filename);

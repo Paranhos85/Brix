@@ -113,6 +113,10 @@ window.Brix = window.Brix || {};
 
     if (cap.type === 'multi') {
       var source = Brix.balls[0];
+      if (source && s.ballAttached) {
+        source.x = p.x + p.w / 2;
+        Brix.physics.launchBall();
+      }
       if (source) {
         var speed = Brix.getTargetSpeed();
         var angles = [-0.45, 0.45];
